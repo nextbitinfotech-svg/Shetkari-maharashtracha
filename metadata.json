@@ -1,0 +1,6 @@
+{
+  "name": "Shetkari Maharashtracha",
+  "description": "Premium agriculture education and crop subscription platform for farmers in Marathi, Hindi, and English, with a separate Admin web panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
