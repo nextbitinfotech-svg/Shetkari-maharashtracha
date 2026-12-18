@@ -1676,11 +1676,13 @@ export function AdminPaymentConfigModule({
             </>
           )}
 
-          {activeMode === 'paytm_scanner' && (
+          {(activeMode === 'paytm_scanner' || activeMode === 'upi_direct') && (
             <div className="space-y-2 rounded-xl border border-dashed border-slate-300 bg-white p-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[11px] font-semibold text-slate-700">
-                  Paytm / UPI QR Scanner Image Upload (Optional)
+                  {activeMode === 'upi_direct'
+                    ? 'Google Pay / PhonePe QR कोड अपलोड (Optional)'
+                    : 'Paytm / UPI QR स्कॅनर अपलोड (Optional)'}
                 </label>
                 {qrImageUrl && (
                   <button
@@ -1695,7 +1697,7 @@ export function AdminPaymentConfigModule({
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white">
                   <Upload className="h-3.5 w-3.5" />
-                  {uploadingQr ? 'Uploading...' : 'Upload Scanner QR'}
+                  {uploadingQr ? 'Uploading...' : 'Upload QR Code'}
                   <input
                     type="file"
                     accept="image/*"
@@ -1717,18 +1719,23 @@ export function AdminPaymentConfigModule({
             </div>
           )}
 
+          {activeMode === 'paytm_scanner' && (
+            <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-900">
+              शेतकऱ्यांच्या स्क्रीनवर QR स्कॅनरसोबत एकच <strong>&ldquo;ओपन UPI अ‍ॅप्स&rdquo;</strong> बटण आपोआप दिसेल (जास्त बटणे नाहीत).
+            </p>
+          )}
+
           {activeMode === 'upi_direct' && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[11px] font-semibold text-slate-700">
-                शेतकऱ्यांच्या फोनवर कोणती अ‍ॅप्स उघडायची (Direct App Buttons):
+                शेतकऱ्यांच्या फोनवर कोणते बटणे दाखवायची:
               </p>
               <div className="flex flex-wrap gap-3 text-xs">
                 {(
                   [
-                    { id: 'gpay', label: 'Google Pay (GPay)' },
+                    { id: 'gpay', label: 'Google Pay' },
                     { id: 'phonepe', label: 'PhonePe' },
-                    { id: 'paytm', label: 'Paytm' },
-                    { id: 'any_upi', label: 'Any UPI App' },
+                    { id: 'any_upi', label: 'ओपन UPI अ‍ॅप्स' },
                   ] as const
                 ).map((item) => (
                   <label key={item.id} className="inline-flex items-center gap-1.5">

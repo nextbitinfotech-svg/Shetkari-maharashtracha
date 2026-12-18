@@ -1816,7 +1816,7 @@ adminRouter.post('/upload-payment-qr', publicImageUpload.single('image'), async 
     res.status(400).json({ error: 'Please select a QR scanner image (PNG/JPG/WebP).' });
     return;
   }
-  const url = `/api/uploads/${req.file.filename}`;
+  const url = `/uploads/public/${req.file.filename}`;
   await logAdminAction(req.dbUser!.id, 'UPLOAD_PAYMENT_QR', 'settings', 'payment_config', { url });
   res.status(201).json({ url });
 });

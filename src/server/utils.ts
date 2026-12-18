@@ -413,7 +413,12 @@ function sanitizeSafeQrUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/api/uploads/') && !trimmed.includes('..')) return trimmed;
+  if (
+    (trimmed.startsWith('/uploads/public/') || trimmed.startsWith('/api/uploads/')) &&
+    !trimmed.includes('..')
+  ) {
+    return trimmed;
+  }
   if (trimmed.startsWith('https://')) return trimmed;
   return null;
 }

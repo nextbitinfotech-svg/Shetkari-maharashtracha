@@ -34,6 +34,7 @@ app.use('/api', apiLimiter);
 
 // Serve only public uploaded images (never private PDFs, inquiry photos, or receipts)
 app.use('/uploads/public', express.static(PUBLIC_UPLOADS_DIR));
+app.use('/api/uploads', express.static(PUBLIC_UPLOADS_DIR));
 
 app.use('/api', publicRouter);
 app.use('/api/admin/auth', adminPublicAuthRouter);
