@@ -11,7 +11,7 @@ import { ensureUploadDirectories, PUBLIC_UPLOADS_DIR } from './src/server/utils.
 ensureUploadDirectories();
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.NODE_ENV === 'production' ? Number(process.env['PORT']) || 3000 : 3000;
 
 app.set('trust proxy', 1);
 
