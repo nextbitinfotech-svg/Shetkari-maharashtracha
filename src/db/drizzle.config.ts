@@ -32,18 +32,38 @@ const useSsl =
         sqlHost.includes('render.com')),
   );
 
+let parsedUrlCredentials: {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+} | null = null;
+
+if (databaseUrl) {
+  const parsed = new URL(databaseUrl);
+  parsedUrlCredentials = {
+    host: parsed.hostname,
+    port: parsed.port ? Number(parsed.port) : 5432,
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.replace(/^\/+/, '') || 'postgres',
+  };
+}
+
 export default defineConfig({
   schema: './src/db/schema.ts',
   out: './drizzle',
   dialect: 'postgresql',
   schemaFilter: ['public'],
-  dbCredentials: databaseUrl
+  dbCredentials: parsedUrlCredentials
     ? {
-        url: databaseUrl,
+        ...parsedUrlCredentials,
         ssl: useSsl ? { rejectUnauthorized: false } : false,
       }
     : {
         host: sqlHost!,
+        port: process.env['SQL_PORT'] ? Number(process.env['SQL_PORT']) : 5432,
         user: user!,
         password: password!,
         database: sqlDbName!,
