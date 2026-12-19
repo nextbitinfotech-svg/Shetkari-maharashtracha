@@ -2,8 +2,13 @@
 
 @layer base {
   :root {
-    --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-display: "Outfit", "Anek Devanagari", system-ui, -apple-system, sans-serif;
+    --font-sans: "Anek Devanagari", "Outfit", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --krishi-green: #0b3b22;
+    --krishi-green-deep: #061c10;
+    --harvest-gold: #f59e0b;
+    --canvas-bg: #f4f6f1;
   }
 
   html {
@@ -14,11 +19,26 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8faf8;
-    color: #0f172a;
+    background-color: var(--canvas-bg);
+    color: #112018;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-price {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 
 .font-mono-num {

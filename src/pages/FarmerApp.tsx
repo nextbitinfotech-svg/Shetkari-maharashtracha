@@ -441,27 +441,27 @@ export function FarmerApp({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAF8] pb-20 text-slate-900 md:pb-10">
+    <div className="min-h-screen bg-[#F4F6F1] pb-20 text-[#112018] md:pb-10">
       {/* Desktop Top Bar (3-zone contract: Brand — 5 single-line nav links — 1 Primary Action) */}
-      <header className="sticky top-0 z-30 hidden border-b border-slate-200 bg-white/95 backdrop-blur-md md:block">
+      <header className="sticky top-0 z-30 hidden border-b border-[#DCE3D6] bg-white/95 backdrop-blur-md md:block">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6">
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-emerald-950 whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-[#0B3B22] whitespace-nowrap shrink-0"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-900 text-white">
-              <Sprout className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3B22] text-amber-300 shadow-sm">
+              <Sprout className="h-4.5 w-4.5" />
             </span>
             <span>{t.brandName}</span>
           </button>
 
-          <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="flex items-center gap-6 text-sm font-semibold text-slate-600">
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-emerald-900 ${
-                view === 'home' ? 'text-emerald-900 underline underline-offset-8' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#0B3B22] ${
+                view === 'home' ? 'text-[#0B3B22] underline decoration-amber-500 decoration-2 underline-offset-8' : ''
               }`}
             >
               {t.navHome}
@@ -469,8 +469,10 @@ export function FarmerApp({
             <button
               type="button"
               onClick={() => navigateTo('crops')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-emerald-900 ${
-                view === 'crops' || view === 'crop_detail' ? 'text-emerald-900 underline underline-offset-8' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#0B3B22] ${
+                view === 'crops' || view === 'crop_detail'
+                  ? 'text-[#0B3B22] underline decoration-amber-500 decoration-2 underline-offset-8'
+                  : ''
               }`}
             >
               {t.navCrops}
@@ -478,9 +480,9 @@ export function FarmerApp({
             <button
               type="button"
               onClick={() => navigateTo('courses')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-emerald-900 ${
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#0B3B22] ${
                 view === 'courses' || view === 'course_detail' || view === 'my_learning'
-                  ? 'text-emerald-900 underline underline-offset-8'
+                  ? 'text-[#0B3B22] underline decoration-amber-500 decoration-2 underline-offset-8'
                   : ''
               }`}
             >
@@ -489,9 +491,9 @@ export function FarmerApp({
             <button
               type="button"
               onClick={() => navigateTo('expenses')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-emerald-900 ${
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#0B3B22] ${
                 view === 'expenses' || view === 'calendar' || view === 'diseases' || view === 'pdfs'
-                  ? 'text-emerald-900 underline underline-offset-8'
+                  ? 'text-[#0B3B22] underline decoration-amber-500 decoration-2 underline-offset-8'
                   : ''
               }`}
             >
@@ -500,8 +502,8 @@ export function FarmerApp({
             <button
               type="button"
               onClick={() => navigateTo('live')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-emerald-900 ${
-                view === 'live' ? 'text-emerald-900 underline underline-offset-8' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#0B3B22] ${
+                view === 'live' ? 'text-[#0B3B22] underline decoration-amber-500 decoration-2 underline-offset-8' : ''
               }`}
             >
               {t.navLive}
@@ -513,7 +515,7 @@ export function FarmerApp({
               <button
                 type="button"
                 onClick={() => navigateTo('profile')}
-                className="min-h-[40px] rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-950 whitespace-nowrap shrink-0"
+                className="min-h-[40px] rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
               >
                 {userProfile?.fullName?.split(' ')[0] || t.navProfile}
               </button>
@@ -521,7 +523,7 @@ export function FarmerApp({
               <button
                 type="button"
                 onClick={handleSignIn}
-                className="min-h-[40px] rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-950 whitespace-nowrap shrink-0"
+                className="min-h-[40px] rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
               >
                 {t.signIn}
               </button>
@@ -531,13 +533,13 @@ export function FarmerApp({
       </header>
 
       {/* Mobile Top Header (compact 48px to obey <= 15% mobile sticky cap alongside 56px bottom nav) */}
-      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-[#DCE3D6] bg-white/95 px-4 backdrop-blur-md md:hidden">
         <button
           type="button"
           onClick={() => navigateTo('home')}
-          className="flex min-w-0 items-center gap-2 text-sm font-bold text-emerald-950"
+          className="flex min-w-0 items-center gap-2 font-display text-[15px] font-extrabold text-[#0B3B22]"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-900 text-white">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B3B22] text-amber-300">
             <Sprout className="h-3.5 w-3.5" />
           </span>
           <span className="truncate">{t.brandName}</span>
@@ -641,7 +643,7 @@ export function FarmerApp({
             {view === 'home' && (
               <div className="space-y-10">
                 {/* 1. Hero Banner */}
-                <section className="relative overflow-hidden rounded-3xl bg-emerald-950 text-white">
+                <section className="relative overflow-hidden rounded-3xl bg-[#071f12] text-white shadow-lg shadow-[#071f12]/15">
                   <img
                     src={
                       activeHeroBanner?.imageUrl ||
@@ -651,25 +653,25 @@ export function FarmerApp({
                     referrerPolicy="no-referrer"
                     className="h-[340px] w-full object-cover sm:h-[420px]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/55 to-[#061c10]/20" />
                   <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-10">
-                    <p className="text-xs font-medium text-emerald-200 sm:text-sm">
+                    <p className="text-xs font-semibold tracking-wide text-amber-300 sm:text-sm">
                       {t.brandName} · {t.brandTagline}
                     </p>
                     <h1
-                      className="mt-2 max-w-2xl text-2xl font-bold leading-snug text-white sm:text-4xl"
+                      className="mt-2 max-w-2xl font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl"
                       style={{ textWrap: 'balance' }}
                     >
                       {activeHeroBanner?.title || t.heroTitle}
                     </h1>
-                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+                    <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
                       {activeHeroBanner?.subtitle || t.heroSubtitle}
                     </p>
-                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
                       <button
                         type="button"
                         onClick={() => navigateTo('crops')}
-                        className="min-h-[44px] rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-emerald-950 transition-transform active:scale-[0.98]"
+                        className="min-h-[44px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-extrabold text-[#071f12] shadow-md transition-all duration-200 hover:bg-amber-300 active:scale-[0.98]"
                       >
                         {activeHeroBanner?.ctaLabel || t.exploreCrops}
                       </button>
@@ -686,7 +688,7 @@ export function FarmerApp({
                               benefits: primaryCombo.includedFeatures ?? [],
                             })
                           }
-                          className="min-h-[44px] rounded-xl border border-white/40 bg-black/30 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-black/45"
+                          className="min-h-[44px] rounded-xl border border-white/35 bg-[#071f12]/50 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-[#071f12]/70"
                         >
                           {t.viewCombo}
                         </button>
@@ -737,56 +739,64 @@ export function FarmerApp({
                   </section>
                 )}
 
-                {/* 2. Featured Crops Grid */}
+                {/* 2. Featured Crops — 3-Across Square Cube Cards (No Horizontal Scroll) */}
                 <section>
                   <div className="mb-4 flex items-end justify-between gap-4">
                     <div>
-                      <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
+                      <h2 className="font-display text-xl font-extrabold tracking-tight text-[#0B3B22] sm:text-2xl">
                         {t.featuredCrops}
                       </h2>
-                      <p className="mt-0.5 text-sm text-slate-600">{t.allCropsSubtitle}</p>
+                      <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">{t.allCropsSubtitle}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigateTo('crops')}
-                      className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-emerald-900 hover:underline whitespace-nowrap shrink-0"
+                      className="inline-flex min-h-[40px] items-center gap-0.5 text-sm font-bold text-[#0B3B22] hover:underline whitespace-nowrap shrink-0"
                     >
                       All ({crops.length}) <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5">
                     {crops.slice(0, 6).map((crop) => (
                       <button
                         key={crop.id}
                         type="button"
                         onClick={() => openCropDetail(crop.slug)}
-                        className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-shadow hover:shadow-md"
+                        className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-sm ring-1 ring-[#0B3B22]/10 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#0B3B22]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
                       >
                         <CropVisual
                           imageUrl={crop.imageUrl}
                           slug={crop.slug}
                           alt={getCropLocalizedName(crop, lang)}
-                          className="h-44 w-full"
+                          className="h-full w-full"
+                          hideBadge
                         />
-                        <div className="flex flex-1 flex-col justify-between p-4">
-                          <div>
-                            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                              <span>{crop.season}</span>
-                              <span className="font-mono-num font-semibold text-emerald-900">
-                                ₹{crop.subscriptionPriceInr}/{crop.accessDurationDays}d
-                              </span>
-                            </div>
-                            <h3 className="mt-1 text-lg font-bold text-slate-900">
-                              {getCropLocalizedName(crop, lang)}
-                            </h3>
-                            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-600">
-                              {getCropLocalizedDesc(crop, lang)}
-                            </p>
-                          </div>
-                          <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-emerald-900">
-                            <span>{t.viewCropGuide}</span>
-                            <ChevronRight className="h-3.5 w-3.5" />
+
+                        {/* Deep emerald scrim for WCAG AA contrast on photography & fallback artwork */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/30 to-[#061c10]/15 transition-opacity duration-200 group-hover:from-[#061c10]" />
+
+                        {/* High-visibility Harvest Gold price badge */}
+                        <div className="absolute right-2 top-2 rounded-lg bg-amber-400 px-1.5 py-0.5 shadow-md sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
+                          <span className="font-price block text-[11px] font-extrabold leading-none text-[#071f12] sm:text-sm">
+                            ₹{crop.subscriptionPriceInr}
+                          </span>
+                        </div>
+
+                        {/* Crop Title & quiet metadata anchored at bottom of cube */}
+                        <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 lg:p-5">
+                          <h3 className="truncate font-display text-[13px] font-extrabold leading-tight tracking-tight text-white sm:text-lg lg:text-xl">
+                            {getCropLocalizedName(crop, lang)}
+                          </h3>
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-medium text-emerald-100/90 sm:mt-1 sm:text-xs">
+                            <span className="truncate">
+                              {crop.season}
+                              <span className="hidden sm:inline"> · {crop.accessDurationDays}d</span>
+                            </span>
+                            <ChevronRight
+                              className="hidden h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
+                              aria-hidden="true"
+                            />
                           </div>
                         </div>
                       </button>
@@ -829,56 +839,64 @@ export function FarmerApp({
 
                 {/* 4. Essential Farm Tools */}
                 <section>
-                  <h2 className="mb-4 text-xl font-bold text-slate-900 sm:text-2xl">
+                  <h2 className="mb-4 font-display text-xl font-extrabold tracking-tight text-[#0B3B22] sm:text-2xl">
                     {t.quickTools}
                   </h2>
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <button
                       type="button"
                       onClick={() => navigateTo('diseases')}
-                      className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300"
+                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
                     >
-                      <ShieldCheck className="h-6 w-6 text-emerald-800" />
-                      <h3 className="mt-3 text-sm font-bold text-slate-900 sm:text-base">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
+                        <ShieldCheck className="h-5 w-5" />
+                      </span>
+                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
                         {t.toolDiseases}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600">{t.toolDiseasesDesc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolDiseasesDesc}</p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigateTo('expenses')}
-                      className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300"
+                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
                     >
-                      <Wallet className="h-6 w-6 text-emerald-800" />
-                      <h3 className="mt-3 text-sm font-bold text-slate-900 sm:text-base">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
+                        <Wallet className="h-5 w-5" />
+                      </span>
+                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
                         {t.toolExpenses}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600">{t.toolExpensesDesc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolExpensesDesc}</p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigateTo('calendar')}
-                      className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300"
+                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
                     >
-                      <Calendar className="h-6 w-6 text-emerald-800" />
-                      <h3 className="mt-3 text-sm font-bold text-slate-900 sm:text-base">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
+                        <Calendar className="h-5 w-5" />
+                      </span>
+                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
                         {t.toolCalendar}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600">{t.toolCalendarDesc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolCalendarDesc}</p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigateTo('pdfs')}
-                      className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300"
+                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
                     >
-                      <FileText className="h-6 w-6 text-emerald-800" />
-                      <h3 className="mt-3 text-sm font-bold text-slate-900 sm:text-base">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
+                        <FileText className="h-5 w-5" />
+                      </span>
+                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
                         {t.toolPdfs}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600">{t.toolPdfsDesc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolPdfsDesc}</p>
                     </button>
                   </div>
                 </section>
@@ -887,17 +905,19 @@ export function FarmerApp({
                 <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
                   <div className="lg:col-span-7">
                     <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-xl font-bold text-slate-900">{t.popularCourses}</h2>
+                      <h2 className="font-display text-xl font-extrabold tracking-tight text-[#0B3B22]">
+                        {t.popularCourses}
+                      </h2>
                       <button
                         type="button"
                         onClick={() => navigateTo('courses')}
-                        className="text-xs font-semibold text-emerald-900 hover:underline"
+                        className="text-xs font-bold text-[#0B3B22] hover:underline"
                       >
                         View All
                       </button>
                     </div>
                     {courses.length === 0 ? (
-                      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+                      <div className="rounded-2xl border border-[#DCE3D6] bg-white p-8 text-center text-sm text-slate-600">
                         {t.noCoursesYet}
                       </div>
                     ) : (
@@ -909,25 +929,39 @@ export function FarmerApp({
                               key={course.id}
                               type="button"
                               onClick={() => openCourseDetail(course.id)}
-                              className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-left hover:shadow-md"
+                              className="group flex flex-col overflow-hidden rounded-2xl border border-[#DCE3D6] bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/35 hover:shadow-lg"
                             >
-                              <CropVisual
-                                imageUrl={course.thumbnailUrl || crop?.imageUrl || null}
-                                slug={crop?.slug || 'course'}
-                                alt={course.title}
-                                className="h-36 w-full"
-                              />
-                              <div className="p-4">
-                                <div className="flex items-center justify-between text-xs text-slate-500">
-                                  <span>{crop ? getCropLocalizedName(crop, lang) : ''}</span>
-                                  <span className="font-mono-num font-bold text-emerald-900">
-                                    ₹{course.priceInr}
-                                  </span>
-                                </div>
-                                <h3 className="mt-1 font-semibold text-slate-900">{course.title}</h3>
-                                <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                              <div className="relative w-full overflow-hidden">
+                                <CropVisual
+                                  imageUrl={course.thumbnailUrl || crop?.imageUrl || null}
+                                  slug={crop?.slug || 'course'}
+                                  alt={course.title}
+                                  className="h-40 w-full"
+                                  hideBadge
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/65 via-transparent to-transparent" />
+                                <span className="absolute right-3 top-3 rounded-xl bg-amber-400 px-2.5 py-1 font-price text-sm font-extrabold leading-none text-[#071f12] shadow-md">
+                                  ₹{course.priceInr}
+                                </span>
+                              </div>
+                              <div className="flex flex-1 flex-col p-4">
+                                <p className="text-xs font-semibold text-emerald-800">
+                                  {crop ? getCropLocalizedName(crop, lang) : t.navCourses}
+                                </p>
+                                <h3 className="mt-1 font-display text-base font-bold leading-snug text-[#112018] group-hover:text-[#0B3B22]">
+                                  {course.title}
+                                </h3>
+                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
                                   {course.description}
                                 </p>
+                                <div className="mt-auto flex items-center justify-between border-t border-[#ECEFE7] pt-3">
+                                  <span className="font-price text-lg font-extrabold text-[#0B3B22]">
+                                    ₹{course.priceInr}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B22] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#061c10]">
+                                    {t.buyCropPlan} <ChevronRight className="h-3.5 w-3.5 text-amber-300" />
+                                  </span>
+                                </div>
                               </div>
                             </button>
                           );
@@ -1065,40 +1099,41 @@ export function FarmerApp({
 
                 {/* 6. All Crops Combo Promotional Section */}
                 {primaryCombo && (
-                  <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+                  <section className="overflow-hidden rounded-3xl bg-[#0B3B22] text-white shadow-xl shadow-[#0B3B22]/15">
                     <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
-                      <div className="lg:col-span-5">
+                      <div className="relative lg:col-span-5">
                         <img
                           src="/src/assets/images/combo_all_crops_banner_1797480375965.jpg"
                           alt={primaryCombo.title}
                           referrerPolicy="no-referrer"
                           className="h-56 w-full object-cover lg:h-full"
                         />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B3B22]/40" />
                       </div>
-                      <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                      <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7 lg:p-10">
+                        <p className="text-xs font-bold tracking-wide text-amber-300">
                           {t.comboSectionTitle}
                         </p>
-                        <h2 className="mt-1 text-2xl font-bold text-slate-900">
+                        <h2 className="mt-1.5 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
                           {primaryCombo.title}
                         </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                        <p className="mt-2.5 text-sm leading-relaxed text-emerald-100/90">
                           {primaryCombo.description}
                         </p>
-                        <ul className="mt-4 grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
+                        <ul className="mt-5 grid grid-cols-1 gap-2.5 text-xs text-emerald-50 sm:grid-cols-2">
                           {(primaryCombo.includedFeatures ?? []).map((f, idx) => (
                             <li key={idx} className="flex items-start gap-2">
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                               <span>{f}</span>
                             </li>
                           ))}
                         </ul>
-                        <div className="mt-6 flex flex-wrap items-center gap-4">
+                        <div className="mt-7 flex flex-wrap items-center gap-5">
                           <div>
-                            <span className="font-mono-num text-2xl font-bold text-slate-900">
+                            <span className="font-price text-3xl font-extrabold text-amber-300 sm:text-4xl">
                               ₹{primaryCombo.priceInr}
                             </span>
-                            <span className="ml-1.5 text-xs text-slate-500">
+                            <span className="ml-2 text-xs font-medium text-emerald-100/80">
                               / {primaryCombo.accessDurationDays} {t.daysAccess}
                             </span>
                           </div>
@@ -1114,7 +1149,7 @@ export function FarmerApp({
                                 benefits: primaryCombo.includedFeatures ?? [],
                               })
                             }
-                            className="min-h-[44px] rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
+                            className="min-h-[46px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-extrabold text-[#071f12] shadow-md transition-all duration-200 hover:bg-amber-300 active:scale-[0.98]"
                           >
                             {t.buyComboPlan}
                           </button>
@@ -1129,22 +1164,26 @@ export function FarmerApp({
                     {comboPlans.slice(1).map((plan) => (
                       <div
                         key={plan.id}
-                        className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
+                        className="flex flex-col justify-between rounded-2xl border border-[#DCE3D6] bg-white p-5 shadow-xs transition-all duration-200 hover:border-[#0B3B22]/35 hover:shadow-md"
                       >
                         <div>
-                          <p className="text-xs font-semibold uppercase text-emerald-800">
+                          <p className="text-xs font-bold text-amber-700">
                             {t.comboSectionTitle}
                           </p>
-                          <h3 className="mt-1 text-lg font-bold text-slate-900">{plan.title}</h3>
+                          <h3 className="mt-1 font-display text-lg font-extrabold text-[#0B3B22]">
+                            {plan.title}
+                          </h3>
                           <p className="mt-1 text-xs leading-relaxed text-slate-600">{plan.description}</p>
                         </div>
-                        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                          <span className="font-mono-num text-lg font-bold text-slate-900">
-                            ₹{plan.priceInr}{' '}
-                            <span className="text-xs font-normal text-slate-500">
+                        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#ECEFE7] pt-3.5">
+                          <div>
+                            <span className="font-price text-2xl font-extrabold text-[#0B3B22]">
+                              ₹{plan.priceInr}
+                            </span>
+                            <span className="ml-1.5 text-xs text-slate-500">
                               / {plan.accessDurationDays} {t.daysAccess}
                             </span>
-                          </span>
+                          </div>
                           <button
                             type="button"
                             onClick={() =>
@@ -1157,7 +1196,7 @@ export function FarmerApp({
                                 benefits: plan.includedFeatures ?? [],
                               })
                             }
-                            className="min-h-[40px] rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-950"
+                            className="min-h-[42px] rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10]"
                           >
                             {t.buyComboPlan}
                           </button>
@@ -1218,33 +1257,37 @@ export function FarmerApp({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
                   {filteredCrops.map((crop) => (
                     <button
                       key={crop.id}
                       type="button"
                       onClick={() => openCropDetail(crop.slug)}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left hover:shadow-md"
+                      className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-sm ring-1 ring-[#0B3B22]/10 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#0B3B22]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
                     >
                       <CropVisual
                         imageUrl={crop.imageUrl}
                         slug={crop.slug}
                         alt={getCropLocalizedName(crop, lang)}
-                        className="h-44 w-full"
+                        className="h-full w-full"
+                        hideBadge
                       />
-                      <div className="p-4">
-                        <div className="flex items-center justify-between text-xs text-slate-500">
-                          <span>{crop.season}</span>
-                          <span className="font-mono-num font-semibold text-emerald-900">
-                            ₹{crop.subscriptionPriceInr}/{crop.accessDurationDays}d
-                          </span>
-                        </div>
-                        <h3 className="mt-1 text-lg font-bold text-slate-900">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/35 to-[#061c10]/15" />
+                      <div className="absolute right-2.5 top-2.5 rounded-lg bg-amber-400 px-2 py-0.5 shadow-md sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
+                        <span className="font-price block text-xs font-extrabold leading-none text-[#071f12] sm:text-sm">
+                          ₹{crop.subscriptionPriceInr}
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
+                        <h3 className="truncate font-display text-base font-extrabold leading-tight text-white sm:text-xl">
                           {getCropLocalizedName(crop, lang)}
                         </h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-slate-600">
-                          {getCropLocalizedDesc(crop, lang)}
-                        </p>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-emerald-100/90 sm:text-xs">
+                          <span className="truncate">
+                            {crop.season} · {crop.accessDurationDays}d
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </div>
                       </div>
                     </button>
                   ))}
@@ -1285,17 +1328,17 @@ export function FarmerApp({
                           {getCropLocalizedDesc(cropDetail.crop, lang)}
                         </p>
                       </div>
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#ECEFE7] pt-4">
                         <div>
-                          <span className="font-mono-num text-2xl font-bold text-slate-900">
+                          <span className="font-price text-3xl font-extrabold text-[#0B3B22]">
                             ₹{cropDetail.crop.subscriptionPriceInr}
                           </span>
-                          <span className="ml-1 text-xs text-slate-500">
+                          <span className="ml-1.5 text-xs font-medium text-slate-500">
                             / {cropDetail.crop.accessDurationDays} {t.daysAccess}
                           </span>
                         </div>
                         {cropDetail.hasAccess ? (
-                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800">
+                          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0B3B22]">
                             <CheckCircle2 className="h-4 w-4" /> {t.unlocked}
                           </span>
                         ) : (
@@ -1315,7 +1358,7 @@ export function FarmerApp({
                                 ],
                               })
                             }
-                            className="min-h-[44px] rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
+                            className="min-h-[44px] rounded-xl bg-[#0B3B22] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#061c10]"
                           >
                             {t.buyCropPlan}
                           </button>
@@ -1502,7 +1545,7 @@ export function FarmerApp({
                     {t.noCoursesYet}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {courses.map((course) => {
                       const crop = crops.find((c) => c.id === course.cropId);
                       return (
@@ -1510,25 +1553,39 @@ export function FarmerApp({
                           key={course.id}
                           type="button"
                           onClick={() => openCourseDetail(course.id)}
-                          className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-left hover:shadow-md"
+                          className="group flex flex-col overflow-hidden rounded-2xl border border-[#DCE3D6] bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/35 hover:shadow-lg"
                         >
-                          <CropVisual
-                            imageUrl={course.thumbnailUrl || crop?.imageUrl || null}
-                            slug={crop?.slug || 'course'}
-                            alt={course.title}
-                            className="h-44 w-full"
-                          />
-                          <div className="p-4">
-                            <div className="flex items-center justify-between text-xs text-slate-500">
-                              <span>{crop ? getCropLocalizedName(crop, lang) : ''}</span>
-                              <span className="font-mono-num font-bold text-emerald-900">
-                                ₹{course.priceInr}
-                              </span>
-                            </div>
-                            <h3 className="mt-1 font-semibold text-slate-900">{course.title}</h3>
-                            <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                          <div className="relative w-full overflow-hidden">
+                            <CropVisual
+                              imageUrl={course.thumbnailUrl || crop?.imageUrl || null}
+                              slug={crop?.slug || 'course'}
+                              alt={course.title}
+                              className="h-44 w-full"
+                              hideBadge
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/65 via-transparent to-transparent" />
+                            <span className="absolute right-3 top-3 rounded-xl bg-amber-400 px-2.5 py-1 font-price text-sm font-extrabold leading-none text-[#071f12] shadow-md">
+                              ₹{course.priceInr}
+                            </span>
+                          </div>
+                          <div className="flex flex-1 flex-col p-4">
+                            <p className="text-xs font-semibold text-emerald-800">
+                              {crop ? getCropLocalizedName(crop, lang) : t.navCourses}
+                            </p>
+                            <h3 className="mt-1 font-display text-base font-bold leading-snug text-[#112018] group-hover:text-[#0B3B22]">
+                              {course.title}
+                            </h3>
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
                               {course.description}
                             </p>
+                            <div className="mt-auto flex items-center justify-between border-t border-[#ECEFE7] pt-3">
+                              <span className="font-price text-xl font-extrabold text-[#0B3B22]">
+                                ₹{course.priceInr}
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B22] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#061c10]">
+                                {t.buyCropPlan} <ChevronRight className="h-3.5 w-3.5 text-amber-300" />
+                              </span>
+                            </div>
                           </div>
                         </button>
                       );
@@ -2131,13 +2188,13 @@ export function FarmerApp({
       </footer>
 
       {/* Mobile Bottom Navigation Bar (4 destinations: Home, My Learning, Ask Admin, Profile) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-4 border-t border-[#DCE3D6] bg-white/95 backdrop-blur-md md:hidden">
         <button
           type="button"
           onClick={() => navigateTo('home')}
-          className={`flex flex-col items-center justify-center text-[10px] font-medium ${
+          className={`flex flex-col items-center justify-center text-[11px] font-semibold ${
             view === 'home' || view === 'crops' || view === 'crop_detail'
-              ? 'text-emerald-900'
+              ? 'text-[#0B3B22]'
               : 'text-slate-500'
           }`}
         >
@@ -2147,9 +2204,9 @@ export function FarmerApp({
         <button
           type="button"
           onClick={() => navigateTo('my_learning')}
-          className={`flex flex-col items-center justify-center text-[10px] font-medium ${
+          className={`flex flex-col items-center justify-center text-[11px] font-semibold ${
             view === 'my_learning' || view === 'courses' || view === 'course_detail'
-              ? 'text-emerald-900'
+              ? 'text-[#0B3B22]'
               : 'text-slate-500'
           }`}
         >
@@ -2159,8 +2216,8 @@ export function FarmerApp({
         <button
           type="button"
           onClick={() => navigateTo('ask_admin')}
-          className={`flex flex-col items-center justify-center text-[10px] font-medium ${
-            view === 'ask_admin' ? 'text-emerald-900' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center text-[11px] font-semibold ${
+            view === 'ask_admin' ? 'text-[#0B3B22]' : 'text-slate-500'
           }`}
         >
           <MessageSquare className="h-5 w-5" />
@@ -2169,8 +2226,8 @@ export function FarmerApp({
         <button
           type="button"
           onClick={() => navigateTo('profile')}
-          className={`flex flex-col items-center justify-center text-[10px] font-medium ${
-            view === 'profile' ? 'text-emerald-900' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center text-[11px] font-semibold ${
+            view === 'profile' ? 'text-[#0B3B22]' : 'text-slate-500'
           }`}
         >
           <UserIcon className="h-5 w-5" />
