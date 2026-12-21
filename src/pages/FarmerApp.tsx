@@ -32,9 +32,10 @@ import {
 import { CheckoutModal, type CheckoutTarget } from '../components/CheckoutModal.tsx';
 import { CropVisual } from '../components/CropVisual.tsx';
 import { FarmerRegistrationModal } from '../components/FarmerRegistrationModal.tsx';
+import { LoginView } from '../components/LoginView.tsx';
 import { VideoEmbed, extractYouTubeId } from '../components/VideoEmbed.tsx';
 import { getCropLocalizedDesc, getCropLocalizedName, getT } from '../i18n/translations.ts';
-import { authFetch, logOut, optionalAuthFetch, signInWithGoogle } from '../lib/firebase.ts';
+import { authFetch, logOut, optionalAuthFetch } from '../lib/firebase.ts';
 import type {
   AppNotification,
   Chapter,
@@ -74,10 +75,12 @@ type FarmerView =
   | 'pdfs'
   | 'notifications'
   | 'profile'
-  | 'legal';
+  | 'legal'
+  | 'login';
 
 interface FarmerAppProps {
   authReady: boolean;
+  profileSyncing?: boolean;
   firebaseUid: string | null;
   userProfile: UserProfile | null;
   onUserProfileChange: (profile: UserProfile | null) => void;
@@ -122,6 +125,7 @@ const GUIDANCE_KEYS: Array<{ key: keyof CropGuidanceStages; labelMr: string; lab
 
 export function FarmerApp({
   authReady,
+  profileSyncing = false,
   firebaseUid,
   userProfile,
   onUserProfileChange,
@@ -152,6 +156,9 @@ export function FarmerApp({
   const t = getT(lang);
 
   const [view, setView] = useState<FarmerView>('home');
+  const [returnView, setReturnView] = useState<FarmerView>('home');
+  const [authLegalOpen, setAuthLegalOpen] = useState(false);
+  const [syncRetrying, setSyncRetrying] = useState(false);
   const [loading, setLoading] = useState(true);
   const [crops, setCrops] = useState<Crop[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -351,13 +358,20 @@ export function FarmerApp({
     }
   }
 
-  async function handleSignIn() {
+  function handleSignIn() {
     setAuthError(null);
-    const result = await signInWithGoogle();
-    if (!result.ok) {
-      setAuthError(result.message);
+    if (view !== 'login') {
+      setReturnView(view);
     }
+    setView('login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  useEffect(() => {
+    if (firebaseUid && view === 'login') {
+      setView(returnView === 'login' ? 'home' : returnView);
+    }
+  }, [firebaseUid, view, returnView]);
 
   async function openCropDetail(slug: string) {
     setSelectedCropSlug(slug);
@@ -390,7 +404,7 @@ export function FarmerApp({
 
   async function toggleLessonComplete(lesson: Lesson) {
     if (!firebaseUid) {
-      await handleSignIn();
+      handleSignIn();
       return;
     }
     const nextState = !completedLessonIds.has(lesson.id);
@@ -438,6 +452,140 @@ export function FarmerApp({
   function navigateTo(nextView: FarmerView) {
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function retryProfileSync() {
+    setSyncRetrying(true);
+    try {
+      const resp = await authFetch('/api/auth/sync', { method: 'POST' });
+      if (resp.ok) {
+        const data = await resp.json();
+        onUserProfileChange(data.user ?? null);
+      }
+    } finally {
+      setSyncRetrying(false);
+    }
+  }
+
+  // 1. Wait for Firebase Auth initialization (or active session sync) before choosing Login vs Home
+  if (!authReady || (firebaseUid && profileSyncing && !userProfile)) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[#d2e2ed] via-[#eef3f5] to-[#f8faf9] px-6">
+        <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-b from-[#134e2e] via-[#0B3B22] to-[#061c10] p-3 text-center shadow-[0_18px_40px_rgba(11,59,34,0.25)] ring-[5px] ring-amber-400">
+          <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-amber-300/35 px-2">
+            <Sprout className="h-10 w-10 text-amber-300" strokeWidth={2.2} />
+            <span className="mt-1 font-display text-xs font-extrabold text-amber-300">शेतकरी</span>
+            <span className="font-display text-[10px] font-bold text-white">महाराष्ट्राचा</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Entry Gate: Signed-out visitors ALWAYS land directly on Login / Registration screen
+  if (!firebaseUid) {
+    if (authLegalOpen) {
+      return (
+        <div className="min-h-screen bg-[#F4F6F1] px-4 py-8 text-[#112018] sm:px-6">
+          <div className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-[#DCE3D6] bg-white p-6 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setAuthLegalOpen(false)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-bold text-[#0B3B22]"
+            >
+              <ArrowLeft className="h-4 w-4" /> {t.back}
+            </button>
+            <div>
+              <h1 className="font-display text-2xl font-extrabold text-[#0B3B22]">{t.privacyPolicy}</h1>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                {legalDocs.privacyPolicy || t.loading}
+              </p>
+            </div>
+            <div className="border-t border-slate-100 pt-4">
+              <h2 className="font-display text-xl font-extrabold text-[#0B3B22]">{t.termsConditions}</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                {legalDocs.termsAndConditions || t.loading}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <LoginView
+        lang={lang}
+        brandName={t.brandName}
+        hideBack
+        onOpenLegal={() => setAuthLegalOpen(true)}
+        onAdminTap={handleCopyrightTap}
+        onSuccess={() => {
+          setAuthLegalOpen(false);
+          setView('home');
+        }}
+      />
+    );
+  }
+
+  // 3. Authenticated but profile sync still pending / retriable
+  if (!userProfile) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[#d2e2ed] via-[#eef3f5] to-[#f8faf9] px-6 text-center">
+        <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-lg">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#0B3B22] text-amber-300 ring-4 ring-amber-400/80">
+            <Sprout className="h-8 w-8" />
+          </div>
+          <h2 className="font-display text-lg font-extrabold text-[#0B3B22]">{t.brandName}</h2>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            {syncRetrying
+              ? t.loading
+              : 'खात्याची माहिती लोड करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.'}
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <button
+              type="button"
+              disabled={syncRetrying}
+              onClick={retryProfileSync}
+              className="min-h-[44px] w-full rounded-xl bg-[#0B3B22] px-4 py-2 text-sm font-bold text-white hover:bg-[#061c10] disabled:opacity-60"
+            >
+              {syncRetrying ? t.loading : 'पुन्हा प्रयत्न करा'}
+            </button>
+            <button
+              type="button"
+              onClick={() => logOut()}
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {t.signOut}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. First-time Farmer Registration Gate: Home Page stays hidden until registration completes
+  if (!userProfile.profileCompleted) {
+    return (
+      <FarmerRegistrationModal
+        open
+        fullScreen
+        onClose={() => {}}
+        user={userProfile}
+        lang={lang}
+        integrations={integrations}
+        onSignOut={() => logOut()}
+        onSaved={(updated) => {
+          onUserProfileChange(updated);
+          if (updated.preferredLanguage) {
+            setLang(updated.preferredLanguage);
+            localStorage.setItem('sm_lang', updated.preferredLanguage);
+            setShowFirstLaunchLang(false);
+          }
+          setView('home');
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
   }
 
   return (
@@ -511,23 +659,14 @@ export function FarmerApp({
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            {firebaseUid ? (
-              <button
-                type="button"
-                onClick={() => navigateTo('profile')}
-                className="min-h-[40px] rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
-              >
-                {userProfile?.fullName?.split(' ')[0] || t.navProfile}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="min-h-[40px] rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
-              >
-                {t.signIn}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => navigateTo('profile')}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
+            >
+              <UserIcon className="h-3.5 w-3.5 text-amber-300" />
+              <span>{userProfile.fullName?.split(' ')[0] || t.navProfile}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -1929,7 +2068,7 @@ export function FarmerApp({
                 {!firebaseUid ? (
                   <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
                     <p className="text-sm text-slate-600">
-                      Sign in with Google to manage your farmer profile, subscriptions, and farm diary.
+                      Sign in with your phone number, email, or Google to manage your farmer profile, subscriptions, and farm diary.
                     </p>
                     <button
                       type="button"

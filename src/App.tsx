@@ -22,6 +22,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [profileSyncing, setProfileSyncing] = useState(false);
   const [onAdminRoute, setOnAdminRoute] = useState<boolean>(() => isAdminPath());
 
   const switchRoute = (toAdmin: boolean) => {
@@ -60,10 +61,12 @@ export default function App() {
       if (!fbUser) {
         setFirebaseUid(null);
         setUserProfile(null);
+        setProfileSyncing(false);
         setAuthReady(true);
         return;
       }
       setFirebaseUid(fbUser.uid);
+      setProfileSyncing(true);
 
       const maxAttempts = 3;
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -96,6 +99,7 @@ export default function App() {
       }
 
       if (active) {
+        setProfileSyncing(false);
         setAuthReady(true);
       }
     });
@@ -120,6 +124,7 @@ export default function App() {
   return (
     <FarmerApp
       authReady={authReady}
+      profileSyncing={profileSyncing}
       firebaseUid={firebaseUid}
       userProfile={userProfile}
       onUserProfileChange={setUserProfile}

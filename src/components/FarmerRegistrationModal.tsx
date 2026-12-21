@@ -11,6 +11,8 @@ interface FarmerRegistrationModalProps {
   lang: LanguageCode;
   integrations: IntegrationStatus;
   onSaved: (updated: UserProfile) => void;
+  fullScreen?: boolean;
+  onSignOut?: () => void;
 }
 
 const MAHARASHTRA_DISTRICTS = [
@@ -28,6 +30,8 @@ export function FarmerRegistrationModal({
   lang,
   integrations,
   onSaved,
+  fullScreen = false,
+  onSignOut,
 }: FarmerRegistrationModalProps) {
   const t = getT(lang);
   const [fullName, setFullName] = useState(user.fullName ?? '');
@@ -133,21 +137,49 @@ export function FarmerRegistrationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+    <div
+      className={
+        fullScreen
+          ? 'flex min-h-screen items-center justify-center bg-gradient-to-b from-[#d2e2ed] via-[#eef3f5] to-[#f8faf9] px-4 py-8'
+          : 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4'
+      }
+    >
+      <div
+        className={
+          fullScreen
+            ? 'w-full max-w-xl rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xl sm:p-7'
+            : 'max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6'
+        }
+      >
+        <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{t.registerProfileTitle}</h2>
-            <p className="text-xs text-slate-500">{user.email}</p>
+            <h2 className="font-display text-xl font-extrabold text-[#0B3B22]">
+              {t.registerProfileTitle}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {user.email || user.mobileNumber || t.brandName}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {fullScreen ? (
+            onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="min-h-[40px] rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                {t.signOut}
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         {error && (
@@ -340,17 +372,21 @@ export function FarmerRegistrationModal({
           </div>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              {t.cancel}
-            </button>
+            {!fullScreen && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t.cancel}
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
+              className={`min-h-[48px] rounded-xl bg-[#0B3B22] px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#061c10] disabled:opacity-60 ${
+                fullScreen ? 'w-full' : ''
+              }`}
             >
               {saving ? t.loading : t.saveProfile}
             </button>

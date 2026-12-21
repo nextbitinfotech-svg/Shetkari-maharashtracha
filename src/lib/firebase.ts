@@ -1,5 +1,15 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  RecaptchaVerifier,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  signInWithPopup,
+  signOut,
+  type ConfirmationResult,
+} from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -11,41 +21,157 @@ export type SignInResult =
   | { ok: true }
   | { ok: false; code: string; message: string };
 
+export type PhoneOtpStartResult =
+  | { ok: true; confirmation: ConfirmationResult }
+  | { ok: false; code: string; message: string };
+
+function mapFirebaseAuthError(err: unknown, fallback: string): { code: string; message: string } {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code: unknown }).code)
+      : 'auth/unknown';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return {
+        code,
+        message: 'Sign-in window was closed before completing Google sign-in. Please try again.',
+      };
+    case 'auth/popup-blocked':
+      return {
+        code,
+        message: 'Sign-in popup was blocked by the browser. Please allow popups and try again.',
+      };
+    case 'auth/unauthorized-domain':
+      return {
+        code,
+        message: `Domain ${window.location.hostname} is not listed in Firebase Authorized Domains.`,
+      };
+    case 'auth/operation-not-allowed':
+      return {
+        code,
+        message:
+          'हा लॉगिन प्रकार Firebase Console मध्ये अद्याप सुरू केलेला नाही. कृपया खालील Google ने लॉगिन करा किंवा Firebase मध्ये Phone/Email Auth सुरू करा.',
+      };
+    case 'auth/invalid-email':
+      return { code, message: 'कृपया योग्य ईमेल पत्ता टाका.' };
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return { code, message: 'ईमेल किंवा पासवर्ड चुकीचा आहे.' };
+    case 'auth/email-already-in-use':
+      return { code, message: 'या ईमेलवर खाते आधीच आहे. कृपया लॉगिन निवडा.' };
+    case 'auth/weak-password':
+      return { code, message: 'पासवर्ड किमान ६ अक्षरांचा असावा.' };
+    case 'auth/invalid-phone-number':
+      return { code, message: 'कृपया योग्य मोबाईल नंबर टाका (उदा. 9876543210).' };
+    case 'auth/too-many-requests':
+      return { code, message: 'जास्त प्रयत्न झाले आहेत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.' };
+    case 'auth/quota-exceeded':
+      return { code, message: 'SMS मर्यादा पूर्ण झाली आहे. कृपया Google ने लॉगिन करा.' };
+    case 'auth/invalid-verification-code':
+      return { code, message: 'टाकलेला OTP चुकीचा आहे. कृपया पुन्हा तपासा.' };
+    case 'auth/code-expired':
+      return { code, message: 'OTP ची वेळ संपली आहे. कृपया नवीन OTP मागवा.' };
+    case 'auth/captcha-check-failed':
+      return { code, message: 'सुरक्षा पडताळणी अपयशी ठरली. कृपया पुन्हा प्रयत्न करा.' };
+    default:
+      return { code, message: fallback };
+  }
+}
+
 export async function signInWithGoogle(): Promise<SignInResult> {
   try {
     await signInWithPopup(auth, googleAuthProvider);
     return { ok: true };
   } catch (err: unknown) {
-    const code =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? String((err as { code: unknown }).code)
-        : 'auth/unknown';
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      return {
-        ok: false,
-        code,
-        message: 'Sign-in window was closed before completing Google sign-in. Please try again.',
-      };
+    const mapped = mapFirebaseAuthError(
+      err,
+      'Unable to complete Google sign-in right now. Please try again.',
+    );
+    return { ok: false, ...mapped };
+  }
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<SignInResult> {
+  try {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+    return { ok: true };
+  } catch (err: unknown) {
+    const mapped = mapFirebaseAuthError(
+      err,
+      'ईमेल लॉगिन पूर्ण झाले नाही. कृपया पुन्हा प्रयत्न करा.',
+    );
+    return { ok: false, ...mapped };
+  }
+}
+
+export async function signUpWithEmail(email: string, password: string): Promise<SignInResult> {
+  try {
+    await createUserWithEmailAndPassword(auth, email.trim(), password);
+    return { ok: true };
+  } catch (err: unknown) {
+    const mapped = mapFirebaseAuthError(
+      err,
+      'नवीन खाते तयार करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    );
+    return { ok: false, ...mapped };
+  }
+}
+
+let activeRecaptcha: RecaptchaVerifier | null = null;
+let activeRecaptchaContainerId: string | null = null;
+
+export function clearRecaptchaVerifier(): void {
+  if (activeRecaptcha) {
+    try {
+      activeRecaptcha.clear();
+    } catch {
+      // Ignore cleanup errors on unmounted nodes
     }
-    if (code === 'auth/popup-blocked') {
-      return {
-        ok: false,
-        code,
-        message: 'Sign-in popup was blocked by the browser. Please allow popups and try again.',
-      };
+    activeRecaptcha = null;
+    activeRecaptchaContainerId = null;
+  }
+}
+
+export async function sendPhoneSignInOtp(
+  phoneE164: string,
+  containerId: string,
+): Promise<PhoneOtpStartResult> {
+  try {
+    if (activeRecaptcha && activeRecaptchaContainerId !== containerId) {
+      clearRecaptchaVerifier();
     }
-    if (code === 'auth/unauthorized-domain') {
-      return {
-        ok: false,
-        code,
-        message: `Domain ${window.location.hostname} is not listed in Firebase Authorized Domains.`,
-      };
+    if (!activeRecaptcha) {
+      activeRecaptcha = new RecaptchaVerifier(auth, containerId, { size: 'invisible' });
+      activeRecaptchaContainerId = containerId;
     }
-    return {
-      ok: false,
-      code,
-      message: 'Unable to complete Google sign-in right now. Please try again.',
-    };
+    const confirmation = await signInWithPhoneNumber(auth, phoneE164, activeRecaptcha);
+    return { ok: true, confirmation };
+  } catch (err: unknown) {
+    clearRecaptchaVerifier();
+    const mapped = mapFirebaseAuthError(
+      err,
+      'OTP पाठवता आला नाही. कृपया खालील Google लॉगिन वापरा.',
+    );
+    return { ok: false, ...mapped };
+  }
+}
+
+export async function confirmPhoneSignInOtp(
+  confirmation: ConfirmationResult,
+  code: string,
+): Promise<SignInResult> {
+  try {
+    await confirmation.confirm(code.trim());
+    clearRecaptchaVerifier();
+    return { ok: true };
+  } catch (err: unknown) {
+    const mapped = mapFirebaseAuthError(
+      err,
+      'OTP पडताळणी अपयशी ठरली. कृपया पुन्हा प्रयत्न करा.',
+    );
+    return { ok: false, ...mapped };
   }
 }
 

@@ -20,6 +20,11 @@ export interface AuthRequest extends Request {
 export async function upsertAuthUser(decoded: DecodedIdToken): Promise<DbUser> {
   const uid = decoded.uid;
   const email = decoded.email ?? '';
+  const rawPhone = decoded.phone_number ?? '';
+  const normalizedPhone =
+    rawPhone.startsWith('+91') && rawPhone.length === 13
+      ? rawPhone.slice(3)
+      : rawPhone || null;
   try {
     const adminEmailsRaw = process.env['ADMIN_EMAILS'] ?? '';
     const adminEmails = adminEmailsRaw
@@ -33,18 +38,35 @@ export async function upsertAuthUser(decoded: DecodedIdToken): Promise<DbUser> {
     const existing = await db.select().from(users).where(eq(users.uid, uid)).limit(1);
     if (existing.length > 0) {
       const current = existing[0];
+      const nextPhone = current.mobileNumber || normalizedPhone;
+      const nextVerified = current.mobileVerified || Boolean(normalizedPhone);
       if (shouldGrantEnvAdmin && current.role !== 'admin') {
         const updated = await db
           .update(users)
-          .set({ role: 'admin', email, updatedAt: new Date() })
+          .set({
+            role: 'admin',
+            email,
+            mobileNumber: nextPhone,
+            mobileVerified: nextVerified,
+            updatedAt: new Date(),
+          })
           .where(eq(users.id, current.id))
           .returning();
         return updated[0];
       }
-      if (current.email !== email) {
+      if (
+        current.email !== email ||
+        current.mobileNumber !== nextPhone ||
+        current.mobileVerified !== nextVerified
+      ) {
         const updated = await db
           .update(users)
-          .set({ email, updatedAt: new Date() })
+          .set({
+            email,
+            mobileNumber: nextPhone,
+            mobileVerified: nextVerified,
+            updatedAt: new Date(),
+          })
           .where(eq(users.id, current.id))
           .returning();
         return updated[0];
@@ -57,6 +79,8 @@ export async function upsertAuthUser(decoded: DecodedIdToken): Promise<DbUser> {
       .values({
         uid,
         email,
+        mobileNumber: normalizedPhone,
+        mobileVerified: Boolean(normalizedPhone),
         role: shouldGrantEnvAdmin ? 'admin' : 'farmer',
         fullName: decoded.name ?? null,
       })
