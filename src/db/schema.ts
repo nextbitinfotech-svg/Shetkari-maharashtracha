@@ -60,7 +60,7 @@ export const crops = pgTable('crops', {
   descriptionEn: text('description_en').notNull(),
   season: text('season').notNull().default('Kharif'),
   imageUrl: text('image_url'),
-  subscriptionPriceInr: integer('subscription_price_inr').notNull().default(500),
+  subscriptionPriceInr: integer('subscription_price_inr').notNull().default(149),
   accessDurationDays: integer('access_duration_days').notNull().default(365),
   isPublished: boolean('is_published').notNull().default(true),
   isFeatured: boolean('is_featured').notNull().default(false),

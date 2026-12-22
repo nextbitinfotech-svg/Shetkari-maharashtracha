@@ -272,11 +272,11 @@ export function LoginView({
 
       {/* Centered main login & registration canvas mirroring the clean reference photo */}
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-6">
-        {/* Circular brand emblem with golden ring */}
+        {/* Circular 3D embossed brand emblem with golden ring */}
         <div className="mb-8 flex flex-col items-center">
-          <div className="relative flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-b from-[#134e2e] via-[#0B3B22] to-[#061c10] p-3 text-center shadow-[0_18px_40px_rgba(11,59,34,0.28)] ring-[5px] ring-amber-400">
-            <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-amber-300/35 px-2">
-              <Sprout className="h-11 w-11 text-amber-300" strokeWidth={2.2} />
+          <div className="animate-3d-float relative flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-b from-[#17643b] via-[#0B3B22] to-[#04150c] p-3 text-center shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),0_10px_0_#92400e,0_24px_48px_rgba(7,31,18,0.34)] ring-[5px] ring-amber-400">
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-amber-300/45 px-2 shadow-inner">
+              <Sprout className="h-11 w-11 text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]" strokeWidth={2.2} />
               <span className="mt-1.5 font-display text-[13px] font-extrabold leading-tight tracking-tight text-amber-300">
                 शेतकरी
               </span>
@@ -290,7 +290,7 @@ export function LoginView({
 
         {/* Clean segmented switch for Returning Sign In vs New Registration */}
         {!inOtpStep && (
-          <div className="mb-6 grid grid-cols-2 rounded-full bg-white/75 p-1 shadow-xs ring-1 ring-slate-300/60 backdrop-blur-sm">
+          <div className="surface-3d mb-6 grid grid-cols-2 rounded-full p-1">
             <button
               type="button"
               onClick={() => {
@@ -299,7 +299,7 @@ export function LoginView({
               }}
               className={`min-h-[42px] rounded-full text-sm font-bold transition-all duration-200 ${
                 mode === 'login'
-                  ? 'bg-[#0B3B22] text-white shadow-sm'
+                  ? 'icon-3d-green text-amber-300'
                   : 'text-slate-600 hover:text-[#0B3B22]'
               }`}
             >
@@ -313,7 +313,7 @@ export function LoginView({
               }}
               className={`min-h-[42px] rounded-full text-sm font-bold transition-all duration-200 ${
                 mode === 'register'
-                  ? 'bg-[#0B3B22] text-white shadow-sm'
+                  ? 'icon-3d-green text-amber-300'
                   : 'text-slate-600 hover:text-[#0B3B22]'
               }`}
             >
@@ -332,7 +332,7 @@ export function LoginView({
                 >
                   {copy.label}
                 </label>
-                <div className="flex min-h-[54px] items-center gap-3 rounded-full border border-slate-300/90 bg-white/95 px-2.5 shadow-sm transition-all focus-within:border-[#0B3B22] focus-within:ring-2 focus-within:ring-[#0B3B22]/15">
+                <div className="input-3d flex min-h-[54px] items-center gap-3 rounded-full border border-slate-300/90 bg-white px-2.5 transition-all focus-within:border-[#0B3B22] focus-within:ring-2 focus-within:ring-amber-400/35">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                     <User className="h-4 w-4" />
                   </span>
@@ -457,7 +457,7 @@ export function LoginView({
           <button
             type="submit"
             disabled={submitting || googleLoading}
-            className="mt-2 min-h-[52px] w-full rounded-xl bg-gradient-to-r from-[#0B3B22] via-[#124d2e] to-[#0B3B22] px-6 py-3 font-display text-base font-bold tracking-wide text-white shadow-[0_10px_24px_rgba(11,59,34,0.28)] transition-all duration-200 hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
+            className="btn-3d-green mt-2 min-h-[52px] w-full rounded-xl px-6 py-3 font-display text-base font-extrabold tracking-wide text-white disabled:opacity-60"
           >
             {submitting
               ? inOtpStep
@@ -482,7 +482,7 @@ export function LoginView({
           type="button"
           disabled={googleLoading || submitting}
           onClick={handleGoogleLogin}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-slate-300 bg-white/95 px-5 text-sm font-bold text-[#112018] shadow-xs transition-colors hover:bg-white active:scale-[0.99] disabled:opacity-60"
+          className="tile-3d flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full px-5 text-sm font-bold text-[#112018] disabled:opacity-60"
         >
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path

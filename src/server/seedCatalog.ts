@@ -1,6 +1,6 @@
-import { count } from 'drizzle-orm';
+import { count, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.ts';
-import { appSettings, comboPlans, crops, type CropGuidanceStages } from '../db/schema.ts';
+import { appSettings, comboPlans, courses, crops, type CropGuidanceStages } from '../db/schema.ts';
 
 function buildDefaultGuidance(
   cropEn: string,
@@ -37,7 +37,7 @@ const INITIAL_CROPS = [
       'Maharashtra’s primary fibre crop — bollworm IPM, balanced nutrition, and drip fertigation management.',
     season: 'Kharif',
     imageUrl: '/src/assets/images/crop_cotton_1797480376628.jpg',
-    subscriptionPriceInr: 500,
+    subscriptionPriceInr: 149,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -57,7 +57,7 @@ const INITIAL_CROPS = [
       'High-yield Broad Bed Furrow (BBF) sowing, Rhizobium seed treatment, and pest protection.',
     season: 'Kharif',
     imageUrl: '/src/assets/images/crop_soybean_1797480373359.jpg',
-    subscriptionPriceInr: 500,
+    subscriptionPriceInr: 149,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -77,7 +77,7 @@ const INITIAL_CROPS = [
       'Optimal spacing, pod borer IPM, wilt management, and intercropping strategies.',
     season: 'Kharif',
     imageUrl: null,
-    subscriptionPriceInr: 300,
+    subscriptionPriceInr: 149,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -97,52 +97,12 @@ const INITIAL_CROPS = [
       'Rabi pulse crop — pod borer control, soil moisture conservation, and critical irrigation timing.',
     season: 'Rabi',
     imageUrl: null,
-    subscriptionPriceInr: 300,
+    subscriptionPriceInr: 149,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
     sortOrder: 4,
     guidanceJson: buildDefaultGuidance('Chickpea', 'हरभरा', 'रब्बी'),
-  },
-  {
-    slug: 'grapes',
-    nameMr: 'द्राक्ष',
-    nameHi: 'अंगूर',
-    nameEn: 'Grapes',
-    descriptionMr:
-      'नाशिक व सांगली भागातील निर्यातक्षम द्राक्ष उत्पादन — छाटणी वेळापत्रक, डाऊनी-भुरी नियंत्रण आणि घड विकास.',
-    descriptionHi:
-      'निर्यात गुणवत्ता अंगूर उत्पादन — छंटाई समय सारणी, डाउनी-पाउडरी नियंत्रण और गुच्छा विकास।',
-    descriptionEn:
-      'Export-grade viticulture — pruning schedules, downy & powdery mildew prevention, and canopy care.',
-    season: 'Perennial',
-    imageUrl: '/src/assets/images/crop_grapes_1797480377751.jpg',
-    subscriptionPriceInr: 500,
-    accessDurationDays: 365,
-    isPublished: true,
-    isFeatured: true,
-    sortOrder: 5,
-    guidanceJson: buildDefaultGuidance('Grapes', 'द्राक्ष', 'वार्षिक'),
-  },
-  {
-    slug: 'pomegranate',
-    nameMr: 'डाळिंब',
-    nameHi: 'अनार',
-    nameEn: 'Pomegranate',
-    descriptionMr:
-      'मृग, हस्त व आंबिया बहार नियोजन — तेल्या (बॅक्टेरियल ब्लाईट) प्रतिबंध, मर रोग नियंत्रण आणि फळ प्रतवारी.',
-    descriptionHi:
-      'बहार प्रबंधन — तेलिया रोग रोकथाम, विल्ट नियंत्रण और उच्च गुणवत्ता फल उत्पादन।',
-    descriptionEn:
-      'Bahar regulation, bacterial blight (Telya) prevention, wilt care, and export fruit grading.',
-    season: 'Perennial',
-    imageUrl: '/src/assets/images/crop_pomegranate_1797480374791.jpg',
-    subscriptionPriceInr: 500,
-    accessDurationDays: 365,
-    isPublished: true,
-    isFeatured: true,
-    sortOrder: 6,
-    guidanceJson: buildDefaultGuidance('Pomegranate', 'डाळिंब', 'वार्षिक'),
   },
 ];
 
@@ -156,13 +116,28 @@ export async function ensureInitialCatalog(): Promise<void> {
       await db.insert(crops).values(INITIAL_CROPS).onConflictDoNothing();
     }
 
+    // One-time removal of Grapes & Pomegranate requested by admin (won't delete if re-added later)
+    const removalKey = 'migration_remove_grapes_pomegranate_v1';
+    const existingMarker = await db
+      .select({ key: appSettings.key })
+      .from(appSettings)
+      .where(eq(appSettings.key, removalKey))
+      .limit(1);
+    if (existingMarker.length === 0) {
+      await db.delete(crops).where(inArray(crops.slug, ['grapes', 'pomegranate']));
+      await db
+        .insert(appSettings)
+        .values({ key: removalKey, valueJson: { appliedAt: new Date().toISOString() } })
+        .onConflictDoNothing();
+    }
+
     const [{ value: comboCount }] = await db.select({ value: count() }).from(comboPlans);
     if (Number(comboCount) === 0) {
       await db.insert(comboPlans).values({
         title: 'All Crops Combo (सर्व पिके कॉम्बो)',
         description:
           'Unlock all published crops, structured crop courses, premium PDFs, and priority Ask Admin support for one full year.',
-        priceInr: 999,
+        priceInr: 800,
         accessDurationDays: 365,
         includedFeatures: [
           'Access to all included crop learning modules',
@@ -175,6 +150,30 @@ export async function ensureInitialCatalog(): Promise<void> {
         includedCropIds: [],
         isActive: true,
       });
+    }
+
+    // One-time pricing update requested by admin: all subscriptions ₹149/year, All Crops Combo ₹800/year
+    const pricingKey = 'migration_pricing_149_combo_800_v1';
+    const pricingMarker = await db
+      .select({ key: appSettings.key })
+      .from(appSettings)
+      .where(eq(appSettings.key, pricingKey))
+      .limit(1);
+    if (pricingMarker.length === 0) {
+      await db
+        .update(crops)
+        .set({ subscriptionPriceInr: 149, accessDurationDays: 365, updatedAt: new Date() });
+      await db
+        .update(courses)
+        .set({ priceInr: 149, accessDurationDays: 365, updatedAt: new Date() });
+      await db
+        .update(comboPlans)
+        .set({ priceInr: 800, accessDurationDays: 365, updatedAt: new Date() })
+        .where(eq(comboPlans.includeAllCrops, true));
+      await db
+        .insert(appSettings)
+        .values({ key: pricingKey, valueJson: { appliedAt: new Date().toISOString() } })
+        .onConflictDoNothing();
     }
 
     await db

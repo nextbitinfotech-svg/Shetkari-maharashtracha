@@ -86,7 +86,7 @@ export function DiseaseLibraryView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+        <div className="surface-3d rounded-2xl p-10 text-center text-sm text-slate-600">
           {t.noDiseasesYet}
         </div>
       ) : (
@@ -96,7 +96,7 @@ export function DiseaseLibraryView({
             return (
               <article
                 key={item.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5"
+                className="overflow-hidden surface-3d rounded-2xl p-5"
               >
                 <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
                   <span className="font-medium uppercase text-emerald-800">{item.category}</span>
@@ -161,14 +161,22 @@ export function AskAdminView({
   inquiries,
   lang,
   isSignedIn,
+  hasActiveSubscription,
   onRequireSignIn,
+  onBrowseCrops,
+  onBuyCombo,
+  comboPriceInr,
   onRefresh,
 }: {
   crops: Crop[];
   inquiries: Inquiry[];
   lang: LanguageCode;
   isSignedIn: boolean;
+  hasActiveSubscription: boolean;
   onRequireSignIn: () => void;
+  onBrowseCrops: () => void;
+  onBuyCombo?: () => void;
+  comboPriceInr?: number;
   onRefresh: () => Promise<void>;
 }) {
   const t = getT(lang);
@@ -180,6 +188,53 @@ export function AskAdminView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  if (!hasActiveSubscription) {
+    return (
+      <div className="animate-3d-enter mx-auto max-w-xl space-y-6 py-4">
+        <div className="surface-3d-dark shimmer-3d rounded-3xl p-7 text-center text-white sm:p-9">
+          <div className="animate-3d-float mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl icon-3d-gold text-[#071f12]">
+            <Lock className="h-8 w-8" />
+          </div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            {lang === 'en'
+              ? 'Expert Advice is Locked'
+              : lang === 'hi'
+                ? 'विशेषज्ञ सलाह लॉक है'
+                : 'तज्ज्ञांचा सल्ला लॉक आहे'}
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-emerald-100/90">
+            {lang === 'en'
+              ? 'Direct expert consultation is exclusively available to active subscribers. Unlock any crop plan for ₹149/year or get the All Crops Combo.'
+              : lang === 'hi'
+                ? 'विशेषज्ञों से सीधी सलाह केवल सक्रिय सब्सक्रिप्शन वाले किसानों के लिए है। ₹149/वर्ष में कोई भी फसल अनलॉक करें या ऑल क्रॉप्स कॉम्बो लें।'
+                : 'तज्ज्ञांशी थेट चर्चा फक्त सबस्क्राईब केलेल्या शेतकऱ्यांसाठी खुली आहे. कोणतेही एक पीक फक्त ₹१४९ मध्ये अनलॉक करा किंवा सर्व पिकांचा कॉम्बो घ्या.'}
+          </p>
+
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={onBrowseCrops}
+              className="btn-3d-gold glow-3d-gold min-h-[48px] rounded-xl px-6 py-3 text-sm font-extrabold text-[#071f12]"
+            >
+              {lang === 'en' ? 'Choose Crop · ₹149' : lang === 'hi' ? 'फसल चुनें · ₹149' : 'पीक निवडा · ₹१४९'}
+            </button>
+            {onBuyCombo && (
+              <button
+                type="button"
+                onClick={onBuyCombo}
+                className="min-h-[48px] rounded-xl border border-amber-300/60 bg-white/10 px-6 py-3 text-sm font-bold text-amber-200 transition-colors hover:bg-white/20"
+              >
+                {lang === 'en'
+                  ? `All Crops Combo · ₹${comboPriceInr ?? 800}`
+                  : `सर्व पिके कॉम्बो · ₹${comboPriceInr ?? 800}`}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -234,7 +289,7 @@ export function AskAdminView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+          className="space-y-4 surface-3d rounded-2xl p-5 lg:col-span-5"
         >
           <h2 className="text-base font-semibold text-slate-900">{t.submitInquiry}</h2>
           {error && <div className="rounded-xl bg-red-50 p-3 text-xs text-red-800">{error}</div>}
@@ -308,7 +363,7 @@ export function AskAdminView({
           <button
             type="submit"
             disabled={submitting}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 btn-3d-green rounded-xl px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             {isSignedIn ? (submitting ? t.loading : t.submitInquiry) : t.signIn}
@@ -318,18 +373,18 @@ export function AskAdminView({
         <div className="space-y-3 lg:col-span-7">
           <h2 className="text-base font-semibold text-slate-900">Submission History</h2>
           {!isSignedIn ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
               Sign in to consult with our crop expert.
             </div>
           ) : inquiries.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
               {t.noInquiriesYet}
             </div>
           ) : (
             inquiries.map((inq) => {
               const crop = crops.find((c) => c.id === inq.cropId);
               return (
-                <div key={inq.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div key={inq.id} className="surface-3d rounded-2xl p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <span>
                       {crop ? getCropLocalizedName(crop, lang) : 'General'} ·{' '}
@@ -492,11 +547,11 @@ export function ExpenseDiaryView({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="surface-3d rounded-2xl p-4">
           <p className="text-xs text-slate-500">{t.totalCost}</p>
           <p className="font-mono-num mt-1 text-2xl font-bold text-slate-900">₹{totalAmount}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:col-span-2">
+        <div className="surface-3d rounded-2xl p-4 sm:col-span-2">
           <p className="text-xs text-slate-500">Crop-wise Summary</p>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {cropTotals.size === 0 ? (
@@ -515,7 +570,7 @@ export function ExpenseDiaryView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+          className="space-y-4 surface-3d rounded-2xl p-5 lg:col-span-5"
         >
           <h2 className="text-base font-semibold text-slate-900">
             {editingId ? 'Edit Expense' : t.addExpense}
@@ -604,7 +659,7 @@ export function ExpenseDiaryView({
             <button
               type="submit"
               disabled={saving}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 btn-3d-green rounded-xl px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
             >
               <Plus className="h-4 w-4" />
               {isSignedIn ? (saving ? t.loading : t.save) : t.signIn}
@@ -654,15 +709,15 @@ export function ExpenseDiaryView({
           </div>
 
           {!isSignedIn ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
               Sign in to maintain your private Farm Expense Diary.
             </div>
           ) : filtered.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
               {t.noExpensesYet}
             </div>
           ) : (
-            <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+            <div className="divide-y divide-slate-200 surface-3d rounded-2xl">
               {filtered.map((exp) => {
                 const c = crops.find((cr) => cr.id === exp.cropId);
                 return (
@@ -782,7 +837,7 @@ export function FarmCalendarView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleAdd}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+          className="space-y-4 surface-3d rounded-2xl p-5 lg:col-span-5"
         >
           <h2 className="text-base font-semibold text-slate-900">Record Farm Activity</h2>
           <div>
@@ -848,7 +903,7 @@ export function FarmCalendarView({
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[44px] w-full rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
+            className="min-h-[44px] w-full btn-3d-green rounded-xl px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-950"
           >
             {isSignedIn ? (saving ? t.loading : t.save) : t.signIn}
           </button>
@@ -856,7 +911,7 @@ export function FarmCalendarView({
 
         <div className="space-y-3 lg:col-span-7">
           {events.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
               {t.noCalendarYet}
             </div>
           ) : (
@@ -865,7 +920,7 @@ export function FarmCalendarView({
               return (
                 <div
                   key={ev.id}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+                  className="flex items-start justify-between gap-3 surface-3d rounded-2xl p-4"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -960,7 +1015,7 @@ export function PdfLibraryView({
       </div>
       {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</div>}
       {pdfs.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+        <div className="surface-3d rounded-2xl p-10 text-center text-sm text-slate-600">
           {t.noPdfsYet}
         </div>
       ) : (
@@ -968,7 +1023,7 @@ export function PdfLibraryView({
           {pdfs.map((pdf) => {
             const crop = crops.find((c) => c.id === pdf.cropId);
             return (
-              <div key={pdf.id} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
+              <div key={pdf.id} className="flex flex-col justify-between surface-3d rounded-2xl p-5">
                 <div>
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <FileText className="h-4 w-4 text-emerald-800" />
@@ -991,7 +1046,7 @@ export function PdfLibraryView({
                     type="button"
                     disabled={downloadingId === pdf.id}
                     onClick={() => handleDownload(pdf)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 btn-3d-green rounded-xl px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
                   >
                     {pdf.unlocked || pdf.isFree ? <Download className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                     {downloadingId === pdf.id ? t.loading : t.download}
@@ -1049,7 +1104,7 @@ export function LiveSessionsView({
         </p>
       </div>
       {sessions.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+        <div className="surface-3d rounded-2xl p-10 text-center text-sm text-slate-600">
           {t.noLiveYet}
         </div>
       ) : (
@@ -1057,7 +1112,7 @@ export function LiveSessionsView({
           {sessions.map((s) => {
             const crop = crops.find((c) => c.id === s.cropId);
             return (
-              <div key={s.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div key={s.id} className="surface-3d rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
                     <Video className="h-3.5 w-3.5" /> {s.status.toUpperCase()}
@@ -1076,7 +1131,7 @@ export function LiveSessionsView({
                       href={(s.status === 'ended' ? s.recordingUrl : s.streamUrl) ?? '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white"
+                      className="inline-flex min-h-[44px] items-center gap-2 btn-3d-green rounded-xl px-4 py-2 text-xs font-semibold text-white"
                     >
                       {s.status === 'ended' ? 'Watch Recording' : 'Join Live Session'}
                     </a>

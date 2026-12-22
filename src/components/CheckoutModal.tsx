@@ -197,7 +197,7 @@ export function CheckoutModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+      <div className="surface-3d max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
         <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <p className="text-xs font-medium text-emerald-800">
@@ -238,7 +238,7 @@ export function CheckoutModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white"
+              className="btn-3d-green min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-bold text-white"
             >
               Done
             </button>

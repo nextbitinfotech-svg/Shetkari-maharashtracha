@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Router } from 'express';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   appSettings,
@@ -15,6 +15,7 @@ import {
   liveSessions,
   offersAndBanners,
   pdfResources,
+  subscriptions,
   testimonials,
 } from '../../db/schema.ts';
 import { optionalAuth, type AuthRequest } from '../../middleware/auth.ts';
@@ -160,6 +161,11 @@ publicRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
         }),
     );
 
+    const [subCountRow] = await db
+      .select({ cnt: sql<number>`count(distinct ${subscriptions.userId})` })
+      .from(subscriptions);
+    const claimedSubscribers = Number(subCountRow?.cnt ?? 0);
+
     res.json({
       crops: publishedCrops,
       courses: publishedCourses,
@@ -168,6 +174,13 @@ publicRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
       liveSessions: sanitizedSessions,
       testimonials: publishedTestimonials,
       recentVideos: visibleVideos,
+      launchOffer: {
+        limit: 100,
+        claimed: claimedSubscribers,
+        remaining: Math.max(0, 100 - claimedSubscribers),
+        priceInr: 149,
+        comboPriceInr: 800,
+      },
       settings: settingsMap,
       paymentConfig: publicPaymentConfig,
       integrations: getIntegrationStatus(),

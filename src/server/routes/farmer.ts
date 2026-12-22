@@ -897,6 +897,17 @@ farmerRouter.get('/inquiries', async (req: AuthRequest, res) => {
 
 farmerRouter.post('/inquiries', inquiryUpload.single('photo'), async (req: AuthRequest, res) => {
   try {
+    if (req.dbUser!.role !== 'admin') {
+      const activeSubs = await getActiveUserSubscriptions(req.dbUser!.id);
+      if (activeSubs.length === 0) {
+        res.status(403).json({
+          error:
+            'तज्ज्ञांचा सल्ला फक्त सबस्क्राईब केलेल्या शेतकऱ्यांसाठी उपलब्ध आहे. कृपया ₹१४९ पीक किंवा ₹८०० कॉम्बो सबस्क्रिप्शन घ्या.',
+        });
+        return;
+      }
+    }
+
     const schema = z.object({
       cropId: z.coerce.number().int().positive().optional().nullable(),
       subject: z.string().trim().min(3).max(160),

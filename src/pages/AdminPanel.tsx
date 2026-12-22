@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   Activity,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Award,
   Bell,
   BookOpen,
@@ -168,19 +170,23 @@ export function AdminPanel({
   const [cropEn, setCropEn] = useState('');
   const [cropDescMr, setCropDescMr] = useState('');
   const [cropSeason, setCropSeason] = useState('Kharif');
-  const [cropPrice, setCropPrice] = useState('500');
+  const [cropPrice, setCropPrice] = useState('149');
   const [cropDays, setCropDays] = useState('365');
+  const [cropSortOrder, setCropSortOrder] = useState('');
   const [cropPublished, setCropPublished] = useState(true);
   const [cropFeatured, setCropFeatured] = useState(true);
   const [cropExistingImageUrl, setCropExistingImageUrl] = useState<string | null>(null);
   const [cropImageFile, setCropImageFile] = useState<File | null>(null);
+  const [cropNotice, setCropNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [cropSaving, setCropSaving] = useState(false);
+  const [confirmDeleteCropId, setConfirmDeleteCropId] = useState<number | null>(null);
 
   // Course & Chapter Form State (Create & Edit)
   const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
   const [courseCropId, setCourseCropId] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [courseDesc, setCourseDesc] = useState('');
-  const [coursePrice, setCoursePrice] = useState('500');
+  const [coursePrice, setCoursePrice] = useState('149');
   const [courseDays, setCourseDays] = useState('365');
   const [coursePublished, setCoursePublished] = useState(true);
 
@@ -462,8 +468,9 @@ export function AdminPanel({
     setCropEn('');
     setCropDescMr('');
     setCropSeason('Kharif');
-    setCropPrice('500');
+    setCropPrice('149');
     setCropDays('365');
+    setCropSortOrder('');
     setCropPublished(true);
     setCropFeatured(true);
     setCropExistingImageUrl(null);
@@ -471,6 +478,7 @@ export function AdminPanel({
   }
 
   function startEditCrop(c: Crop) {
+    setCropNotice(null);
     setEditingCropId(c.id);
     setCropSlug(c.slug);
     setCropMr(c.nameMr);
@@ -480,57 +488,118 @@ export function AdminPanel({
     setCropSeason(c.season);
     setCropPrice(String(c.subscriptionPriceInr));
     setCropDays(String(c.accessDurationDays));
+    setCropSortOrder(String(c.sortOrder ?? 1));
     setCropPublished(c.isPublished);
     setCropFeatured(c.isFeatured);
     setCropExistingImageUrl(c.imageUrl);
     setCropImageFile(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function handleSaveCrop(e: FormEvent) {
     e.preventDefault();
-    let imageUrl: string | null = cropExistingImageUrl;
-    if (cropImageFile) {
-      const form = new FormData();
-      form.append('image', cropImageFile);
-      const up = await authFetch('/api/admin/upload-image', { method: 'POST', body: form });
-      if (up.ok) {
+    setCropNotice(null);
+    setCropSaving(true);
+    try {
+      let imageUrl: string | null = cropExistingImageUrl;
+      if (cropImageFile) {
+        const form = new FormData();
+        form.append('image', cropImageFile);
+        const up = await authFetch('/api/admin/upload-image', { method: 'POST', body: form });
+        if (!up.ok) {
+          const err = await up.json().catch(() => ({}));
+          setCropNotice({ type: 'err', text: err.error ?? 'Image upload failed.' });
+          return;
+        }
         imageUrl = (await up.json()).url;
       }
-    }
-    const existing = editingCropId ? crops.find((x) => x.id === editingCropId) : null;
-    const resp = await authFetch(
-      editingCropId ? `/api/admin/crops/${editingCropId}` : '/api/admin/crops',
-      {
-        method: editingCropId ? 'PUT' : 'POST',
-        body: JSON.stringify({
-          slug: cropSlug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
-          nameMr: cropMr,
-          nameHi: cropHi || cropMr,
-          nameEn: cropEn,
-          descriptionMr: cropDescMr,
-          descriptionHi: cropDescMr,
-          descriptionEn: cropDescMr,
-          season: cropSeason,
-          imageUrl,
-          subscriptionPriceInr: Number(cropPrice),
-          accessDurationDays: Number(cropDays),
-          isPublished: cropPublished,
-          isFeatured: cropFeatured,
-          sortOrder: existing?.sortOrder ?? crops.length + 1,
-        }),
-      },
-    );
-    if (resp.ok) {
+      const existing = editingCropId ? crops.find((x) => x.id === editingCropId) : null;
+      const normalizedSlug = cropSlug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+      const resp = await authFetch(
+        editingCropId ? `/api/admin/crops/${editingCropId}` : '/api/admin/crops',
+        {
+          method: editingCropId ? 'PUT' : 'POST',
+          body: JSON.stringify({
+            slug: normalizedSlug,
+            nameMr: cropMr.trim(),
+            nameHi: cropHi.trim() || cropMr.trim(),
+            nameEn: cropEn.trim(),
+            descriptionMr: cropDescMr.trim(),
+            descriptionHi: existing?.descriptionHi || cropDescMr.trim(),
+            descriptionEn: existing?.descriptionEn || cropDescMr.trim(),
+            season: cropSeason,
+            imageUrl,
+            subscriptionPriceInr: Number(cropPrice),
+            accessDurationDays: Number(cropDays),
+            isPublished: cropPublished,
+            isFeatured: cropFeatured,
+            sortOrder:
+              cropSortOrder.trim() !== '' && Number.isFinite(Number(cropSortOrder))
+                ? Number(cropSortOrder)
+                : existing?.sortOrder ?? (crops.reduce((m, r) => Math.max(m, r.sortOrder ?? 0), 0) + 1),
+            ...(existing?.guidanceJson ? { guidanceJson: existing.guidanceJson } : {}),
+          }),
+        },
+      );
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        setCropNotice({ type: 'err', text: err.error ?? 'Failed to save crop.' });
+        return;
+      }
+      setCropNotice({
+        type: 'ok',
+        text: editingCropId ? 'पीक माहिती यशस्वीरीत्या अपडेट झाली!' : 'नवीन पीक सिक्वेन्समध्ये जोडले!',
+      });
       resetCropForm();
       await loadAllAdminData();
+    } catch {
+      setCropNotice({ type: 'err', text: 'Network error while saving crop.' });
+    } finally {
+      setCropSaving(false);
     }
+  }
+
+  async function moveCrop(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= crops.length) return;
+    const reordered = [...crops];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(target, 0, moved);
+    setCrops(reordered.map((c, idx) => ({ ...c, sortOrder: idx + 1 })));
+    const resp = await authFetch('/api/admin/crops/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds: reordered.map((c) => c.id) }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.crops) setCrops(data.crops);
+      setCropNotice({ type: 'ok', text: 'पिकांचा क्रम (Sequence) अपडेट झाला!' });
+    } else {
+      await loadAllAdminData();
+    }
+  }
+
+  async function handleDeleteCrop(id: number) {
+    setCropNotice(null);
+    const resp = await authFetch(`/api/admin/crops/${id}`, { method: 'DELETE' });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      setCropNotice({ type: 'err', text: err.error ?? 'Failed to delete crop.' });
+      return;
+    }
+    if (editingCropId === id) {
+      resetCropForm();
+    }
+    setConfirmDeleteCropId(null);
+    setCropNotice({ type: 'ok', text: 'पीक यशस्वीरीत्या काढून टाकले!' });
+    await loadAllAdminData();
   }
 
   function resetCourseForm() {
     setEditingCourseId(null);
     setCourseTitle('');
     setCourseDesc('');
-    setCoursePrice('500');
+    setCoursePrice('149');
     setCourseDays('365');
     setCoursePublished(true);
   }
@@ -781,7 +850,7 @@ export function AdminPanel({
   if (!authReady && !localAdminUser) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-sm text-slate-600">
-        Loading Admin Console...
+        Loading Admin Panel...
       </div>
     );
   }
@@ -789,23 +858,23 @@ export function AdminPanel({
   if (!isAuthenticatedAdmin) {
     const isInitialSetup = authStatus !== null && !authStatus.configured;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-white shadow-xl">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white">
-              <Lock className="h-5 w-5" />
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#061c10] via-[#0b3b22] to-[#04120a] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-amber-400/25 bg-[#082415]/95 p-7 text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-md">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134e2e] to-[#061c10] text-amber-300 ring-2 ring-amber-400/80 shadow-md">
+              <Sprout className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-lg font-bold">
-                {isInitialSetup ? 'Set Up Admin Password' : 'Admin Web Panel'}
+              <h1 className="font-display text-xl font-extrabold tracking-tight text-white">
+                {isInitialSetup ? 'Set Up Admin Password' : 'शेतकरी महाराष्ट्राचा — ॲडमिन'}
               </h1>
-              <p className="text-xs text-slate-400">शेतकरी महाराष्ट्राचा · Restricted Access</p>
+              <p className="text-xs font-medium text-amber-300/90">Admin Panel · Executive Portal</p>
             </div>
           </div>
 
           <p className="mt-4 text-sm text-slate-300">
             {isInitialSetup
-              ? `Create an accurate, strong Admin password for username "${usernameInput || 'manoj'}" to protect the Admin Console.`
+              ? `Create an accurate, strong Admin password for username "${usernameInput || 'manoj'}" to protect your Admin Panel.`
               : 'Sign in with your Admin username and password to manage crops, courses, subscriptions, payments, and farmer inquiries.'}
           </p>
 
@@ -875,13 +944,13 @@ export function AdminPanel({
             <button
               type="submit"
               disabled={submittingAuth || authStatus === null}
-              className="min-h-[44px] w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+              className="btn-3d-gold min-h-[46px] w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-[#071f12] hover:bg-amber-300 disabled:opacity-60"
             >
               {submittingAuth
                 ? 'Please wait...'
                 : isInitialSetup
                   ? `Save Password & Open Admin (${usernameInput || 'manoj'})`
-                  : 'Sign In to Admin Console'}
+                  : 'लॉगिन करा'}
             </button>
           </form>
 
@@ -979,19 +1048,27 @@ export function AdminPanel({
   });
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Sidebar */}
+    <div className="flex min-h-screen bg-[#F4F6F1] text-[#112018]">
+      {/* Executive Deep Krishi Green Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-[#0B3B22] bg-gradient-to-b from-[#071f12] via-[#0a2d1a] to-[#05160c] text-emerald-50 shadow-xl transition-transform lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-          <span className="font-bold text-emerald-950">शेतकरी Admin</span>
+        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-[#071f12] shadow-sm">
+              <Sprout className="h-5 w-5" />
+            </span>
+            <div className="leading-tight">
+              <span className="block font-display text-sm font-extrabold text-white">शेतकरी Admin</span>
+              <span className="block text-[10px] font-semibold text-amber-300/90">महाराष्ट्राचा</span>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden"
+            className="text-emerald-200 hover:text-white lg:hidden"
             aria-label="Close menu"
           >
             <X className="h-5 w-5" />
@@ -1008,10 +1085,10 @@ export function AdminPanel({
                   setTab(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors ${
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-all duration-150 ${
                   tab === item.id
-                    ? 'bg-emerald-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100'
+                    ? 'bg-amber-400 text-[#071f12] shadow-sm'
+                    : 'text-emerald-100/85 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -1024,44 +1101,44 @@ export function AdminPanel({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#DCE3D6] bg-white/95 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-2 text-slate-700 lg:hidden"
+              className="rounded-lg p-2 text-[#0B3B22] lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-semibold text-slate-700">
-              Admin Console / {navItems.find((n) => n.id === tab)?.label}
+            <span className="font-display text-sm font-extrabold text-[#0B3B22]">
+              {navItems.find((n) => n.id === tab)?.label}
             </span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onBackToFarmer}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3D6] bg-[#F4F6F1] px-3 py-1.5 text-xs font-bold text-[#0B3B22] hover:bg-emerald-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Farmer App
             </button>
-            <span className="hidden text-xs text-slate-500 sm:inline">
+            <span className="hidden text-xs font-medium text-slate-500 sm:inline">
               {localAdminUser ? `Admin: ${authStatus?.usernameHint || 'manoj'}` : userProfile?.email}
             </span>
             <button
               type="button"
               onClick={handleAdminSignOut}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B22] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#061c10]"
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <LogOut className="h-3.5 w-3.5 text-amber-300" /> Sign Out
             </button>
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6">
           {loading && !dashboard ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-[#DCE3D6] bg-white p-10 text-center text-sm text-slate-500">
               Loading database metrics...
             </div>
           ) : (
@@ -1082,9 +1159,12 @@ export function AdminPanel({
                       { label: 'Pending Inquiries', val: dashboard.kpis.pendingInquiries },
                       { label: 'Upcoming Live', val: dashboard.kpis.upcomingLiveSessions },
                     ].map((kpi) => (
-                      <div key={kpi.label} className="rounded-2xl border border-slate-200 bg-white p-4">
-                        <p className="text-xs text-slate-500">{kpi.label}</p>
-                        <p className="font-mono-num mt-1 text-2xl font-bold text-slate-900">
+                      <div
+                        key={kpi.label}
+                        className="rounded-2xl border border-[#DCE3D6] bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+                      >
+                        <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
+                        <p className="font-price mt-1 text-2xl font-extrabold text-[#0B3B22]">
                           {kpi.val}
                         </p>
                       </div>
@@ -1092,7 +1172,7 @@ export function AdminPanel({
                   </div>
 
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="surface-3d rounded-2xl p-5">
                       <h2 className="mb-3 text-sm font-bold text-slate-900">
                         Active Subscribers by Crop (Actual DB)
                       </h2>
@@ -1125,7 +1205,7 @@ export function AdminPanel({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="surface-3d rounded-2xl p-5">
                       <h2 className="mb-3 text-sm font-bold text-slate-900">Recent Payments</h2>
                       {dashboard.recentPayments.length === 0 ? (
                         <p className="text-xs text-slate-500">No transactions recorded yet.</p>
@@ -1163,11 +1243,11 @@ export function AdminPanel({
                     />
                   </div>
                   {filteredFarmers.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                    <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-500">
                       No registered farmers yet.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                    <div className="overflow-x-auto surface-3d rounded-2xl">
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                           <tr>
@@ -1226,7 +1306,7 @@ export function AdminPanel({
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                   <form
                     onSubmit={handleSaveCrop}
-                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+                    className="space-y-3 surface-3d rounded-2xl p-5 lg:col-span-5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-base font-bold text-slate-900">
@@ -1306,6 +1386,19 @@ export function AdminPanel({
                         className="font-mono-num rounded-xl border border-slate-300 px-3 py-2 text-xs"
                       />
                     </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                        Sequence Order / क्रम (रिकामे ठेवल्यास आपोआप शेवटी जोडले जाईल)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={cropSortOrder}
+                        onChange={(e) => setCropSortOrder(e.target.value)}
+                        placeholder={`Auto (${crops.reduce((m, r) => Math.max(m, r.sortOrder ?? 0), 0) + 1})`}
+                        className="font-mono-num w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                      />
+                    </div>
                     <div className="flex flex-wrap gap-4 text-xs text-slate-700">
                       <label className="flex items-center gap-1.5">
                         <input
@@ -1324,6 +1417,37 @@ export function AdminPanel({
                         Featured
                       </label>
                     </div>
+                    {cropNotice && (
+                      <div
+                        className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                          cropNotice.type === 'ok'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            : 'border-red-200 bg-red-50 text-red-800'
+                        }`}
+                      >
+                        {cropNotice.text}
+                      </div>
+                    )}
+                    {cropExistingImageUrl && !cropImageFile && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                        <img
+                          src={cropExistingImageUrl}
+                          alt={cropMr || cropEn || 'Crop'}
+                          referrerPolicy="no-referrer"
+                          className="h-12 w-12 rounded-lg object-cover"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-[11px] text-slate-600">
+                          Current image
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCropExistingImageUrl(null)}
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
                     <input
                       type="file"
                       accept="image/*"
@@ -1332,54 +1456,145 @@ export function AdminPanel({
                     />
                     <button
                       type="submit"
-                      className="w-full rounded-xl bg-emerald-900 py-2.5 text-xs font-semibold text-white"
+                      disabled={cropSaving}
+                      className="w-full rounded-xl bg-emerald-900 py-2.5 text-xs font-semibold text-white hover:bg-emerald-950 disabled:opacity-60"
                     >
-                      {editingCropId ? 'Save Crop Changes' : 'Add & Publish Crop'}
+                      {cropSaving
+                        ? 'Saving...'
+                        : editingCropId
+                          ? 'Save Crop Changes'
+                          : 'Add & Publish Crop'}
                     </button>
                   </form>
 
                   <div className="space-y-2 lg:col-span-7">
                     <h2 className="text-base font-bold text-slate-900">Managed Crops ({crops.length})</h2>
-                    {crops.map((c) => (
-                      <div
-                        key={c.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-slate-900">
-                            {c.nameMr} · {c.nameEn}
-                          </p>
-                          <p className="text-slate-500">
-                            {c.season} · ₹{c.subscriptionPriceInr} / {c.accessDurationDays} days
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => startEditCrop(c)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3.5 w-3.5" /> Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await authFetch(`/api/admin/crops/${c.id}`, {
-                                method: 'PUT',
-                                body: JSON.stringify({
-                                  ...c,
-                                  isPublished: !c.isPublished,
-                                }),
-                              });
-                              await loadAllAdminData();
-                            }}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium"
-                          >
-                            {c.isPublished ? 'Published (Unpublish)' : 'Unpublished (Publish)'}
-                          </button>
-                        </div>
+                    {crops.length === 0 ? (
+                      <div className="surface-3d rounded-2xl p-6 text-center text-xs text-slate-500">
+                        No crops yet. Add a crop using the form on the left.
                       </div>
-                    ))}
+                    ) : (
+                      crops.map((c, idx) => (
+                        <div
+                          key={c.id}
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4 text-xs shadow-xs ${
+                            editingCropId === c.id ? 'border-[#0B3B22] ring-1 ring-[#0B3B22]/25' : 'border-[#DCE3D6]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="font-mono-num flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B3B22] text-[11px] font-extrabold text-amber-300">
+                              {idx + 1}
+                            </span>
+                            {c.imageUrl ? (
+                              <img
+                                src={c.imageUrl}
+                                alt={c.nameMr}
+                                referrerPolicy="no-referrer"
+                                className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#0B3B22]">
+                                <Sprout className="h-5 w-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-[#112018]">
+                                {c.nameMr} · {c.nameEn}
+                              </p>
+                              <p className="text-slate-500">
+                                {c.season} · <strong className="font-price text-[#0B3B22]">₹{c.subscriptionPriceInr}</strong> / {c.accessDurationDays} days
+                                {c.isFeatured ? ' · Featured' : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveCrop(idx, -1)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                              aria-label="Move up"
+                              title="Move Up"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === crops.length - 1}
+                              onClick={() => moveCrop(idx, 1)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                              aria-label="Move down"
+                              title="Move Down"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditCrop(c)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#0B3B22]/30 bg-emerald-50 px-3 py-1.5 font-semibold text-[#0B3B22] hover:bg-emerald-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await authFetch(`/api/admin/crops/${c.id}`, {
+                                  method: 'PUT',
+                                  body: JSON.stringify({
+                                    slug: c.slug,
+                                    nameMr: c.nameMr,
+                                    nameHi: c.nameHi,
+                                    nameEn: c.nameEn,
+                                    descriptionMr: c.descriptionMr,
+                                    descriptionHi: c.descriptionHi,
+                                    descriptionEn: c.descriptionEn,
+                                    season: c.season,
+                                    imageUrl: c.imageUrl,
+                                    subscriptionPriceInr: c.subscriptionPriceInr,
+                                    accessDurationDays: c.accessDurationDays,
+                                    isPublished: !c.isPublished,
+                                    isFeatured: c.isFeatured,
+                                    sortOrder: c.sortOrder,
+                                    ...(c.guidanceJson ? { guidanceJson: c.guidanceJson } : {}),
+                                  }),
+                                });
+                                await loadAllAdminData();
+                              }}
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50"
+                            >
+                              {c.isPublished ? 'Published' : 'Unpublished'}
+                            </button>
+                            {confirmDeleteCropId === c.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCrop(c.id)}
+                                  className="rounded-lg bg-red-600 px-2.5 py-1.5 font-semibold text-white hover:bg-red-700"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteCropId(null)}
+                                  className="rounded-lg border border-slate-300 px-2 py-1.5 text-slate-600 hover:bg-slate-50"
+                                >
+                                  No
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCropId(c.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 font-medium text-red-700 hover:bg-red-50"
+                                aria-label={`Delete ${c.nameEn}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               )}
@@ -1665,7 +1880,7 @@ export function AdminPanel({
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                       <form
                         onSubmit={handleSaveCourse}
-                        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+                        className="space-y-3 surface-3d rounded-2xl p-5"
                       >
                         <div className="flex items-center justify-between">
                           <h2 className="text-sm font-bold text-slate-900">
@@ -1740,7 +1955,7 @@ export function AdminPanel({
 
                       <form
                         onSubmit={handleSaveChapter}
-                        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+                        className="space-y-3 surface-3d rounded-2xl p-5"
                       >
                         <div className="flex items-center justify-between">
                           <h2 className="text-sm font-bold text-slate-900">
@@ -1782,7 +1997,7 @@ export function AdminPanel({
                     </div>
 
                     {/* Crop-Filtered Courses, Chapters & Videos Library */}
-                    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="space-y-4 surface-3d rounded-2xl p-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <h3 className="text-sm font-bold text-slate-900">
                           Courses ({visibleCourses.length}) · Chapters ({visibleChapters.length}) · Videos ({visibleLessons.length})
@@ -2006,7 +2221,7 @@ export function AdminPanel({
                         await loadAllAdminData();
                       }
                     }}
-                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+                    className="space-y-3 surface-3d rounded-2xl p-5 lg:col-span-5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-base font-bold text-slate-900">
@@ -2094,7 +2309,7 @@ export function AdminPanel({
                   <div className="space-y-3 lg:col-span-7">
                     <h2 className="text-base font-bold text-slate-900">Live Sessions ({liveSessions.length})</h2>
                     {liveSessions.map((s) => (
-                      <div key={s.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-xs">
+                      <div key={s.id} className="surface-3d rounded-2xl p-4 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-slate-900">{s.title}</span>
                           <span className="uppercase font-semibold text-emerald-800">{s.status}</span>
@@ -2193,7 +2408,7 @@ export function AdminPanel({
                           setComboMsg(err.error ?? 'Failed to save subscription plan.');
                         }
                       }}
-                      className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5"
+                      className="space-y-3 surface-3d rounded-2xl p-5 lg:col-span-5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-bold text-slate-900">
@@ -2332,7 +2547,7 @@ export function AdminPanel({
                       </button>
                     </form>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7">
+                    <div className="surface-3d rounded-2xl p-5 lg:col-span-7">
                       <h2 className="mb-3 text-base font-bold text-slate-900">
                         Subscription & Combo Plans ({comboPlans.length})
                       </h2>
@@ -2426,7 +2641,7 @@ export function AdminPanel({
                         await loadAllAdminData();
                       }
                     }}
-                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+                    className="space-y-3 surface-3d rounded-2xl p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-base font-bold text-slate-900">Grant Subscription to Farmer</h2>
@@ -2533,7 +2748,7 @@ export function AdminPanel({
                     onRefresh={loadAllAdminData}
                   />
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="surface-3d rounded-2xl p-5">
                     <h2 className="mb-3 text-base font-bold text-slate-900">
                       Farmer Subscriptions ({subscriptions.length})
                     </h2>
@@ -2787,7 +3002,7 @@ export function AdminPanel({
                     </button>
                   </div>
                   {payments.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                    <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-500">
                       No payment records yet.
                     </div>
                   ) : (
@@ -2795,7 +3010,7 @@ export function AdminPanel({
                       {payments.map((p) => (
                         <div
                           key={p.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 surface-3d rounded-2xl p-4 text-xs"
                         >
                           <div>
                             <p className="font-bold text-slate-900">
@@ -2890,7 +3105,7 @@ export function AdminPanel({
               )}
 
               {tab === 'audit_logs' && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="surface-3d rounded-2xl p-5">
                   <h2 className="mb-3 text-base font-bold text-slate-900">Admin Activity Logs</h2>
                   {auditLogs.length === 0 ? (
                     <p className="text-xs text-slate-500">No activity logged yet.</p>

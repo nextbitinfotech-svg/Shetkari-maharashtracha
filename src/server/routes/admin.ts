@@ -474,10 +474,17 @@ adminRouter.post('/crops', async (req: AuthRequest, res) => {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid crop data.' });
       return;
     }
+    let nextSortOrder = parsed.data.sortOrder;
+    if (!nextSortOrder || nextSortOrder <= 0) {
+      const existing = await db.select({ sortOrder: crops.sortOrder }).from(crops);
+      const maxOrder = existing.reduce((max, row) => Math.max(max, row.sortOrder ?? 0), 0);
+      nextSortOrder = maxOrder + 1;
+    }
     const inserted = await db
       .insert(crops)
       .values({
         ...parsed.data,
+        sortOrder: nextSortOrder,
         guidanceJson: (parsed.data.guidanceJson as never) ?? null,
       })
       .returning();
@@ -489,21 +496,56 @@ adminRouter.post('/crops', async (req: AuthRequest, res) => {
   }
 });
 
+adminRouter.post('/crops/reorder', async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      orderedIds: z.array(z.coerce.number().int().positive()).min(1).max(200),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid crop order payload.' });
+      return;
+    }
+    for (let i = 0; i < parsed.data.orderedIds.length; i++) {
+      await db
+        .update(crops)
+        .set({ sortOrder: i + 1, updatedAt: new Date() })
+        .where(eq(crops.id, parsed.data.orderedIds[i]));
+    }
+    await logAdminAction(req.dbUser!.id, 'REORDER_CROPS', 'crop', 'bulk', {
+      count: parsed.data.orderedIds.length,
+    });
+    const rows = await db.select().from(crops).orderBy(crops.sortOrder, crops.id);
+    res.json({ crops: rows });
+  } catch (error) {
+    console.error('Reorder crops failed:', error);
+    res.status(500).json({ error: 'Failed to reorder crops.' });
+  }
+});
+
 adminRouter.put('/crops/:id', async (req: AuthRequest, res) => {
   try {
     const id = Number(req.params.id);
     const parsed = cropSchema.safeParse(req.body);
-    if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
-      res.status(400).json({ error: 'Invalid crop input.' });
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid crop id.' });
       return;
     }
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid crop input.' });
+      return;
+    }
+    const { guidanceJson, ...cropFields } = parsed.data;
+    const updatePayload = {
+      ...cropFields,
+      ...(guidanceJson !== undefined
+        ? { guidanceJson: (guidanceJson as never) }
+        : {}),
+      updatedAt: new Date(),
+    };
     const updated = await db
       .update(crops)
-      .set({
-        ...parsed.data,
-        guidanceJson: (parsed.data.guidanceJson as never) ?? null,
-        updatedAt: new Date(),
-      })
+      .set(updatePayload)
       .where(eq(crops.id, id))
       .returning();
     if (updated.length === 0) {
@@ -515,6 +557,26 @@ adminRouter.put('/crops/:id', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Update crop failed:', error);
     res.status(500).json({ error: 'Failed to update crop.' });
+  }
+});
+
+adminRouter.delete('/crops/:id', async (req: AuthRequest, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid crop id.' });
+      return;
+    }
+    const deleted = await db.delete(crops).where(eq(crops.id, id)).returning();
+    if (deleted.length === 0) {
+      res.status(404).json({ error: 'Crop not found.' });
+      return;
+    }
+    await logAdminAction(req.dbUser!.id, 'DELETE_CROP', 'crop', id, { slug: deleted[0].slug });
+    res.json({ deleted: true, id });
+  } catch (error) {
+    console.error('Delete crop failed:', error);
+    res.status(500).json({ error: 'Failed to delete crop.' });
   }
 });
 

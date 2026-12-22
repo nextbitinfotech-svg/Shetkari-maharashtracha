@@ -29,6 +29,7 @@ import {
   LiveSessionsView,
   PdfLibraryView,
 } from '../components/FarmerToolsViews.tsx';
+import { Card3D } from '../components/Card3D.tsx';
 import { CheckoutModal, type CheckoutTarget } from '../components/CheckoutModal.tsx';
 import { CropVisual } from '../components/CropVisual.tsx';
 import { FarmerRegistrationModal } from '../components/FarmerRegistrationModal.tsx';
@@ -184,6 +185,13 @@ export function FarmerApp({
     }>
   >([]);
   const [homeVideoCropFilter, setHomeVideoCropFilter] = useState<number | 'all'>('all');
+  const [launchOffer, setLaunchOffer] = useState<{
+    limit: number;
+    claimed: number;
+    remaining: number;
+    priceInr: number;
+    comboPriceInr: number;
+  } | null>(null);
   const [legalDocs, setLegalDocs] = useState<Record<string, string>>({});
   const [integrations, setIntegrations] = useState<IntegrationStatus>(DEFAULT_INTEGRATIONS);
   const [paymentConfig, setPaymentConfig] = useState<PublicPaymentConfig>(DEFAULT_PUBLIC_PAYMENT_CONFIG);
@@ -250,6 +258,7 @@ export function FarmerApp({
         setLiveSessions(data.liveSessions ?? []);
         setTestimonials(data.testimonials ?? []);
         setRecentVideos(data.recentVideos ?? []);
+        if (data.launchOffer) setLaunchOffer(data.launchOffer);
         setLegalDocs((data.settings?.legal as Record<string, string>) ?? {});
         if (data.integrations) setIntegrations(data.integrations);
         if (data.paymentConfig) setPaymentConfig(data.paymentConfig);
@@ -436,6 +445,9 @@ export function FarmerApp({
   const activeHeroBanner = offers.find((o) => o.placement === 'hero');
   const activePromoBanner = offers.find((o) => o.placement === 'promo_banner');
   const primaryCombo = comboPlans[0] ?? null;
+  const hasActiveSubscription =
+    userProfile?.role === 'admin' ||
+    subscriptions.some((s) => s.status === 'active' && new Date(s.expiresAt).getTime() > Date.now());
 
   const filteredCrops = crops.filter((c) => {
     const q = cropSearch.trim().toLowerCase();
@@ -589,16 +601,16 @@ export function FarmerApp({
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F1] pb-20 text-[#112018] md:pb-10">
+    <div className="app-canvas-3d min-h-screen pb-20 text-[#0e1d15] md:pb-10">
       {/* Desktop Top Bar (3-zone contract: Brand — 5 single-line nav links — 1 Primary Action) */}
-      <header className="sticky top-0 z-30 hidden border-b border-[#DCE3D6] bg-white/95 backdrop-blur-md md:block">
+      <header className="nav-3d-top sticky top-0 z-30 hidden md:block">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6">
           <button
             type="button"
             onClick={() => navigateTo('home')}
             className="flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-[#0B3B22] whitespace-nowrap shrink-0"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3B22] text-amber-300 shadow-sm">
+            <span className="icon-3d-green flex h-9 w-9 items-center justify-center rounded-xl text-amber-300">
               <Sprout className="h-4.5 w-4.5" />
             </span>
             <span>{t.brandName}</span>
@@ -662,7 +674,7 @@ export function FarmerApp({
             <button
               type="button"
               onClick={() => navigateTo('profile')}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0B3B22] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#061c10] whitespace-nowrap shrink-0"
+              className="btn-3d-green inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0"
             >
               <UserIcon className="h-3.5 w-3.5 text-amber-300" />
               <span>{userProfile.fullName?.split(' ')[0] || t.navProfile}</span>
@@ -672,13 +684,13 @@ export function FarmerApp({
       </header>
 
       {/* Mobile Top Header (compact 48px to obey <= 15% mobile sticky cap alongside 56px bottom nav) */}
-      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-[#DCE3D6] bg-white/95 px-4 backdrop-blur-md md:hidden">
+      <header className="nav-3d-top sticky top-0 z-30 flex h-12 items-center justify-between px-4 md:hidden">
         <button
           type="button"
           onClick={() => navigateTo('home')}
           className="flex min-w-0 items-center gap-2 font-display text-[15px] font-extrabold text-[#0B3B22]"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B3B22] text-amber-300">
+          <span className="icon-3d-green flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-amber-300">
             <Sprout className="h-3.5 w-3.5" />
           </span>
           <span className="truncate">{t.brandName}</span>
@@ -780,9 +792,9 @@ export function FarmerApp({
         ) : (
           <>
             {view === 'home' && (
-              <div className="space-y-10">
-                {/* 1. Hero Banner */}
-                <section className="relative overflow-hidden rounded-3xl bg-[#071f12] text-white shadow-lg shadow-[#071f12]/15">
+              <div className="animate-3d-enter space-y-4 sm:space-y-6">
+                {/* 1. Compact Hero Banner */}
+                <section className="relative overflow-hidden rounded-3xl bg-[#071f12] text-white shadow-[0_14px_30px_rgba(7,31,18,0.18)]">
                   <img
                     src={
                       activeHeroBanner?.imageUrl ||
@@ -790,27 +802,24 @@ export function FarmerApp({
                     }
                     alt={t.brandName}
                     referrerPolicy="no-referrer"
-                    className="h-[340px] w-full object-cover sm:h-[420px]"
+                    className="h-[225px] w-full object-cover sm:h-[265px]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/55 to-[#061c10]/20" />
-                  <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-10">
-                    <p className="text-xs font-semibold tracking-wide text-amber-300 sm:text-sm">
+                  <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-7">
+                    <p className="text-[11px] font-semibold tracking-wide text-amber-300 sm:text-xs">
                       {t.brandName} · {t.brandTagline}
                     </p>
                     <h1
-                      className="mt-2 max-w-2xl font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl"
+                      className="mt-1 max-w-2xl font-display text-xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl"
                       style={{ textWrap: 'balance' }}
                     >
                       {activeHeroBanner?.title || t.heroTitle}
                     </h1>
-                    <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
-                      {activeHeroBanner?.subtitle || t.heroSubtitle}
-                    </p>
-                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => navigateTo('crops')}
-                        className="min-h-[44px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-extrabold text-[#071f12] shadow-md transition-all duration-200 hover:bg-amber-300 active:scale-[0.98]"
+                        className="btn-3d-gold min-h-[40px] rounded-xl bg-amber-400 px-5 py-2 text-xs font-extrabold text-[#071f12] hover:bg-amber-300 sm:text-sm"
                       >
                         {activeHeroBanner?.ctaLabel || t.exploreCrops}
                       </button>
@@ -827,12 +836,129 @@ export function FarmerApp({
                               benefits: primaryCombo.includedFeatures ?? [],
                             })
                           }
-                          className="min-h-[44px] rounded-xl border border-white/35 bg-[#071f12]/50 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-[#071f12]/70"
+                          className="min-h-[40px] rounded-xl border border-white/35 bg-[#071f12]/55 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-[#071f12]/75 sm:text-sm"
                         >
                           {t.viewCombo}
                         </button>
                       )}
                     </div>
+                  </div>
+                </section>
+
+                {/* Compact 3D Quick-Hub — All tools in minimal space */}
+                <section aria-label="Quick Farm Tools" className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-sm font-extrabold tracking-tight text-[#0B3B22] sm:text-base">
+                      {lang === 'en'
+                        ? 'All Farm Tools'
+                        : lang === 'hi'
+                          ? 'सभी कृषि सुविधाएँ'
+                          : 'सर्व शेती सुविधा'}
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('pdfs')}
+                        className="tile-3d inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#0B3B22]"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-amber-600" />
+                        <span>PDF ({pdfs.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('live')}
+                        className="tile-3d inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#0B3B22]"
+                      >
+                        <Video className="h-3.5 w-3.5 text-emerald-700" />
+                        <span>
+                          {lang === 'en' ? 'Live' : lang === 'hi' ? 'लाइव' : 'लाईव्ह'} (
+                          {liveSessions.length})
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-2.5">
+                    {[
+                      {
+                        key: 'crops' as const,
+                        label: lang === 'en' ? 'Crops' : lang === 'hi' ? 'फसलें' : 'पिके',
+                        count: crops.length,
+                        icon: Sprout,
+                        gold: false,
+                      },
+                      {
+                        key: 'courses' as const,
+                        label: lang === 'en' ? 'Courses' : lang === 'hi' ? 'कोर्स' : 'कोर्सेस',
+                        count: courses.length,
+                        icon: BookOpen,
+                        gold: true,
+                      },
+                      {
+                        key: 'diseases' as const,
+                        label: lang === 'en' ? 'Pests' : lang === 'hi' ? 'रोग-कीट' : 'रोग-कीड',
+                        count: diseases.length,
+                        icon: ShieldCheck,
+                        gold: false,
+                      },
+                      {
+                        key: 'expenses' as const,
+                        label: lang === 'en' ? 'Expenses' : lang === 'hi' ? 'खर्च डायरी' : 'खर्च डायरी',
+                        count: expenses.length,
+                        icon: Wallet,
+                        gold: true,
+                      },
+                      {
+                        key: 'calendar' as const,
+                        label: lang === 'en' ? 'Calendar' : lang === 'hi' ? 'कैलेंडर' : 'कॅलेंडर',
+                        count: calendarEvents.length,
+                        icon: Calendar,
+                        gold: false,
+                      },
+                      {
+                        key: 'ask_admin' as const,
+                        label: lang === 'en' ? 'Expert' : lang === 'hi' ? 'विशेषज्ञ' : 'तज्ज्ञ सल्ला',
+                        count: inquiries.length,
+                        icon: MessageSquare,
+                        gold: true,
+                      },
+                    ].map((tile) => {
+                      const Icon = tile.icon;
+                      const isLockedTile = tile.key === 'ask_admin' && !hasActiveSubscription;
+                      return (
+                        <Card3D key={tile.key} maxTilt={7} className="rounded-2xl">
+                          <button
+                            type="button"
+                            onClick={() => navigateTo(tile.key)}
+                            className="tile-3d relative flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:py-3"
+                          >
+                            {isLockedTile && (
+                              <span
+                                aria-label="Locked"
+                                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-md bg-amber-400 text-[#071f12] shadow-sm"
+                              >
+                                <Lock className="h-3 w-3" />
+                              </span>
+                            )}
+                            <span
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                                tile.gold
+                                  ? 'icon-3d-gold text-[#071f12]'
+                                  : 'icon-3d-green text-amber-300'
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            <span className="max-w-full truncate text-[11px] font-bold leading-tight text-[#0B3B22] sm:text-xs">
+                              {tile.label}
+                            </span>
+                            <span className="font-mono-num text-[10px] font-semibold leading-none text-slate-500">
+                              {isLockedTile ? '₹149+' : tile.count}
+                            </span>
+                          </button>
+                        </Card3D>
+                      );
+                    })}
                   </div>
                 </section>
 
@@ -878,67 +1004,153 @@ export function FarmerApp({
                   </section>
                 )}
 
-                {/* 2. Featured Crops — 3-Across Square Cube Cards (No Horizontal Scroll) */}
+                {/* Real DB-backed First-100 Farmers Launch Offer Banner with TWO Clear Options */}
+                {launchOffer && launchOffer.remaining > 0 && (
+                  <Card3D maxTilt={4} className="rounded-2xl sm:rounded-3xl">
+                    <section className="surface-3d-dark shimmer-3d rounded-2xl p-4 text-white sm:rounded-3xl sm:p-5">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+                        <div className="w-full sm:min-w-0 sm:flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-bold tracking-wide text-amber-300">
+                              {lang === 'en'
+                                ? `First ${launchOffer.limit} Farmers Launch Offer`
+                                : lang === 'hi'
+                                  ? `पहले ${launchOffer.limit} किसानों के लिए विशेष ऑफर`
+                                  : `पहिले ${launchOffer.limit} शेतकरी विशेष ऑफर`}
+                            </p>
+                            <span className="font-mono-num text-[11px] font-bold text-amber-300 sm:hidden">
+                              {launchOffer.claimed}/{launchOffer.limit}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="font-price text-2xl font-extrabold leading-none text-amber-300 sm:text-3xl">
+                              ₹{launchOffer.priceInr}
+                            </span>
+                            <span className="text-xs font-semibold text-emerald-100 sm:text-sm">
+                              / {lang === 'en' ? 'year per crop' : lang === 'hi' ? 'वर्ष प्रति फसल' : 'वर्ष प्रत्येक पीक'}
+                            </span>
+                            <span className="text-[11px] font-medium text-emerald-200/90 sm:text-xs">
+                              ·{' '}
+                              {lang === 'en'
+                                ? `Combo ₹${launchOffer.comboPriceInr}`
+                                : `कॉम्बो फक्त ₹${launchOffer.comboPriceInr}`}
+                            </span>
+                          </div>
+                          <div className="mt-2.5 w-full sm:max-w-sm">
+                            <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-emerald-100/90">
+                              <span>
+                                {lang === 'en'
+                                  ? `${launchOffer.remaining} of ${launchOffer.limit} spots left`
+                                  : lang === 'hi'
+                                    ? `${launchOffer.remaining} / ${launchOffer.limit} स्थान शेष`
+                                    : `फक्त ${launchOffer.remaining} / ${launchOffer.limit} जागा शिल्लक`}
+                              </span>
+                              <span className="hidden font-mono-num text-amber-300 sm:inline">
+                                {launchOffer.claimed}/{launchOffer.limit}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                              <div
+                                className="h-full rounded-full bg-amber-400 transition-all duration-500"
+                                style={{
+                                  width: `${Math.min(100, Math.max(4, Math.round((launchOffer.claimed / launchOffer.limit) * 100)))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('crops')}
+                            className="btn-3d-gold glow-3d-gold min-h-[42px] whitespace-nowrap rounded-xl px-3 py-2 text-xs font-extrabold text-[#071f12] sm:min-h-[46px] sm:px-4 sm:text-sm"
+                          >
+                            {lang === 'en'
+                              ? `Any Crop ₹${launchOffer.priceInr}`
+                              : `कोणतेही पीक ₹${launchOffer.priceInr}`}
+                          </button>
+                          {primaryCombo && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCheckoutTarget({
+                                  planType: 'all_crops_combo',
+                                  comboPlanId: primaryCombo.id,
+                                  title: primaryCombo.title,
+                                  priceInr: primaryCombo.priceInr,
+                                  durationDays: primaryCombo.accessDurationDays,
+                                  benefits: primaryCombo.includedFeatures ?? [],
+                                })
+                              }
+                              className="min-h-[42px] whitespace-nowrap rounded-xl border border-amber-300/60 bg-white/10 px-3 py-2 text-xs font-bold text-amber-200 transition-colors hover:bg-white/20 sm:min-h-[46px] sm:px-4 sm:text-sm"
+                            >
+                              {lang === 'en'
+                                ? `Combo ₹${primaryCombo.priceInr}`
+                                : `कॉम्बो ₹${primaryCombo.priceInr}`}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </section>
+                  </Card3D>
+                )}
+
+                {/* 2. All Crops — 3-Across Interactive 3D Square Cube Cards (Sequence Order, No Slice) */}
                 <section>
                   <div className="mb-4 flex items-end justify-between gap-4">
                     <div>
                       <h2 className="font-display text-xl font-extrabold tracking-tight text-[#0B3B22] sm:text-2xl">
-                        {t.featuredCrops}
+                        {t.featuredCrops} ({crops.length})
                       </h2>
                       <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">{t.allCropsSubtitle}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('crops')}
-                      className="inline-flex min-h-[40px] items-center gap-0.5 text-sm font-bold text-[#0B3B22] hover:underline whitespace-nowrap shrink-0"
-                    >
-                      All ({crops.length}) <ChevronRight className="h-4 w-4" />
-                    </button>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5">
-                    {crops.slice(0, 6).map((crop) => (
-                      <button
-                        key={crop.id}
-                        type="button"
-                        onClick={() => openCropDetail(crop.slug)}
-                        className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-sm ring-1 ring-[#0B3B22]/10 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#0B3B22]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
-                      >
-                        <CropVisual
-                          imageUrl={crop.imageUrl}
-                          slug={crop.slug}
-                          alt={getCropLocalizedName(crop, lang)}
-                          className="h-full w-full"
-                          hideBadge
-                        />
+                    {crops.map((crop) => (
+                      <Card3D key={crop.id} maxTilt={8} className="rounded-2xl sm:rounded-3xl">
+                        <button
+                          type="button"
+                          onClick={() => openCropDetail(crop.slug)}
+                          className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-[0_10px_24px_rgba(11,59,34,0.16)] ring-1 ring-[#0B3B22]/15 transition-shadow duration-200 hover:shadow-[0_18px_36px_rgba(11,59,34,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
+                        >
+                          <CropVisual
+                            imageUrl={crop.imageUrl}
+                            slug={crop.slug}
+                            alt={getCropLocalizedName(crop, lang)}
+                            className="h-full w-full"
+                            hideBadge
+                          />
 
-                        {/* Deep emerald scrim for WCAG AA contrast on photography & fallback artwork */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/30 to-[#061c10]/15 transition-opacity duration-200 group-hover:from-[#061c10]" />
+                          {/* Deep emerald scrim for WCAG AA contrast on photography & fallback artwork */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/30 to-[#061c10]/15 transition-opacity duration-200 group-hover:from-[#061c10]" />
 
-                        {/* High-visibility Harvest Gold price badge */}
-                        <div className="absolute right-2 top-2 rounded-lg bg-amber-400 px-1.5 py-0.5 shadow-md sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
-                          <span className="font-price block text-[11px] font-extrabold leading-none text-[#071f12] sm:text-sm">
-                            ₹{crop.subscriptionPriceInr}
-                          </span>
-                        </div>
-
-                        {/* Crop Title & quiet metadata anchored at bottom of cube */}
-                        <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 lg:p-5">
-                          <h3 className="truncate font-display text-[13px] font-extrabold leading-tight tracking-tight text-white sm:text-lg lg:text-xl">
-                            {getCropLocalizedName(crop, lang)}
-                          </h3>
-                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-medium text-emerald-100/90 sm:mt-1 sm:text-xs">
-                            <span className="truncate">
-                              {crop.season}
-                              <span className="hidden sm:inline"> · {crop.accessDurationDays}d</span>
+                          {/* High-visibility Harvest Gold 3D price medallion */}
+                          <div className="badge-3d-gold absolute right-2 top-2 rounded-lg px-1.5 py-0.5 sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
+                            <span className="font-price block text-[11px] font-extrabold leading-none text-[#071f12] sm:text-sm">
+                              ₹{crop.subscriptionPriceInr}
                             </span>
-                            <ChevronRight
-                              className="hidden h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
-                              aria-hidden="true"
-                            />
                           </div>
-                        </div>
-                      </button>
+
+                          {/* Crop Title & quiet metadata anchored at bottom of cube */}
+                          <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 lg:p-5">
+                            <h3 className="truncate font-display text-[13px] font-extrabold leading-tight tracking-tight text-white sm:text-lg lg:text-xl">
+                              {getCropLocalizedName(crop, lang)}
+                            </h3>
+                            <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-medium text-emerald-100/90 sm:mt-1 sm:text-xs">
+                              <span className="truncate">
+                                {crop.season}
+                                <span className="hidden sm:inline"> · {crop.accessDurationDays}d</span>
+                              </span>
+                              <ChevronRight
+                                className="hidden h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
+                        </button>
+                      </Card3D>
                     ))}
                   </div>
                 </section>
@@ -957,7 +1169,7 @@ export function FarmerApp({
                             key={course.id}
                             type="button"
                             onClick={() => openCourseDetail(course.id)}
-                            className="rounded-2xl border border-slate-200 bg-white p-4 text-left hover:shadow-sm"
+                            className="surface-3d rounded-2xl p-4 text-left hover:shadow-sm"
                           >
                             <p className="text-xs font-medium text-emerald-800">
                               {course.completedLessons ?? 0} / {course.totalLessons ?? 0} lessons
@@ -976,69 +1188,7 @@ export function FarmerApp({
                   </section>
                 )}
 
-                {/* 4. Essential Farm Tools */}
-                <section>
-                  <h2 className="mb-4 font-display text-xl font-extrabold tracking-tight text-[#0B3B22] sm:text-2xl">
-                    {t.quickTools}
-                  </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('diseases')}
-                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
-                        <ShieldCheck className="h-5 w-5" />
-                      </span>
-                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
-                        {t.toolDiseases}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolDiseasesDesc}</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('expenses')}
-                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
-                        <Wallet className="h-5 w-5" />
-                      </span>
-                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
-                        {t.toolExpenses}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolExpensesDesc}</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('calendar')}
-                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
-                        <Calendar className="h-5 w-5" />
-                      </span>
-                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
-                        {t.toolCalendar}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolCalendarDesc}</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('pdfs')}
-                      className="group flex flex-col items-start rounded-2xl border border-[#DCE3D6] bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/40 hover:shadow-md"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B3B22]/8 text-[#0B3B22] transition-colors group-hover:bg-[#0B3B22] group-hover:text-amber-300">
-                        <FileText className="h-5 w-5" />
-                      </span>
-                      <h3 className="mt-3.5 font-display text-sm font-bold text-[#112018] sm:text-base">
-                        {t.toolPdfs}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.toolPdfsDesc}</p>
-                    </button>
-                  </div>
-                </section>
+                {/* Continue Learning (when active) above */}
 
                 {/* 5. Popular Courses & New Video Lessons */}
                 <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -1068,7 +1218,7 @@ export function FarmerApp({
                               key={course.id}
                               type="button"
                               onClick={() => openCourseDetail(course.id)}
-                              className="group flex flex-col overflow-hidden rounded-2xl border border-[#DCE3D6] bg-white text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B22]/35 hover:shadow-lg"
+                              className="surface-3d-hover group flex flex-col overflow-hidden rounded-2xl text-left"
                             >
                               <div className="relative w-full overflow-hidden">
                                 <CropVisual
@@ -1079,7 +1229,7 @@ export function FarmerApp({
                                   hideBadge
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/65 via-transparent to-transparent" />
-                                <span className="absolute right-3 top-3 rounded-xl bg-amber-400 px-2.5 py-1 font-price text-sm font-extrabold leading-none text-[#071f12] shadow-md">
+                                <span className="badge-3d-gold absolute right-3 top-3 rounded-xl px-2.5 py-1 font-price text-sm font-extrabold leading-none text-[#071f12]">
                                   ₹{course.priceInr}
                                 </span>
                               </div>
@@ -1139,13 +1289,13 @@ export function FarmerApp({
                         );
                         if (filteredHomeVideos.length === 0) {
                           return (
-                            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+                            <div className="surface-3d rounded-2xl p-6 text-center text-sm text-slate-600">
                               {t.noVideosYet}
                             </div>
                           );
                         }
                         return (
-                          <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+                          <div className="divide-y divide-slate-200 surface-3d rounded-2xl">
                             {filteredHomeVideos.slice(0, 5).map((v) => {
                               const ytId = v.unlocked && v.videoRef ? extractYouTubeId(v.videoRef) : null;
                               return (
@@ -1209,7 +1359,7 @@ export function FarmerApp({
                         </button>
                       </div>
                       {liveSessions.length === 0 ? (
-                        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+                        <div className="surface-3d rounded-2xl p-6 text-center text-sm text-slate-600">
                           {t.noLiveYet}
                         </div>
                       ) : (
@@ -1219,7 +1369,7 @@ export function FarmerApp({
                               key={s.id}
                               type="button"
                               onClick={() => navigateTo('live')}
-                              className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300"
+                              className="w-full surface-3d rounded-2xl p-4 text-left hover:border-emerald-300"
                             >
                               <div className="flex items-center justify-between text-xs text-slate-500">
                                 <span className="font-semibold text-emerald-800">{s.status.toUpperCase()}</span>
@@ -1238,64 +1388,66 @@ export function FarmerApp({
 
                 {/* 6. All Crops Combo Promotional Section */}
                 {primaryCombo && (
-                  <section className="overflow-hidden rounded-3xl bg-[#0B3B22] text-white shadow-xl shadow-[#0B3B22]/15">
-                    <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
-                      <div className="relative lg:col-span-5">
-                        <img
-                          src="/src/assets/images/combo_all_crops_banner_1797480375965.jpg"
-                          alt={primaryCombo.title}
-                          referrerPolicy="no-referrer"
-                          className="h-56 w-full object-cover lg:h-full"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B3B22]/40" />
-                      </div>
-                      <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7 lg:p-10">
-                        <p className="text-xs font-bold tracking-wide text-amber-300">
-                          {t.comboSectionTitle}
-                        </p>
-                        <h2 className="mt-1.5 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
-                          {primaryCombo.title}
-                        </h2>
-                        <p className="mt-2.5 text-sm leading-relaxed text-emerald-100/90">
-                          {primaryCombo.description}
-                        </p>
-                        <ul className="mt-5 grid grid-cols-1 gap-2.5 text-xs text-emerald-50 sm:grid-cols-2">
-                          {(primaryCombo.includedFeatures ?? []).map((f, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <div className="mt-7 flex flex-wrap items-center gap-5">
-                          <div>
-                            <span className="font-price text-3xl font-extrabold text-amber-300 sm:text-4xl">
-                              ₹{primaryCombo.priceInr}
-                            </span>
-                            <span className="ml-2 text-xs font-medium text-emerald-100/80">
-                              / {primaryCombo.accessDurationDays} {t.daysAccess}
-                            </span>
+                  <Card3D maxTilt={3} className="rounded-3xl">
+                    <section className="surface-3d-dark overflow-hidden rounded-3xl text-white">
+                      <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
+                        <div className="relative lg:col-span-5">
+                          <img
+                            src="/src/assets/images/combo_all_crops_banner_1797480375965.jpg"
+                            alt={primaryCombo.title}
+                            referrerPolicy="no-referrer"
+                            className="h-56 w-full object-cover lg:h-full"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B3B22]/40" />
+                        </div>
+                        <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7 lg:p-10">
+                          <p className="text-xs font-bold tracking-wide text-amber-300">
+                            {t.comboSectionTitle}
+                          </p>
+                          <h2 className="mt-1.5 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
+                            {primaryCombo.title}
+                          </h2>
+                          <p className="mt-2.5 text-sm leading-relaxed text-emerald-100/90">
+                            {primaryCombo.description}
+                          </p>
+                          <ul className="mt-5 grid grid-cols-1 gap-2.5 text-xs text-emerald-50 sm:grid-cols-2">
+                            {(primaryCombo.includedFeatures ?? []).map((f, idx) => (
+                              <li key={idx} className="flex items-start gap-2">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="mt-7 flex flex-wrap items-center gap-5">
+                            <div>
+                              <span className="font-price text-3xl font-extrabold text-amber-300 sm:text-4xl">
+                                ₹{primaryCombo.priceInr}
+                              </span>
+                              <span className="ml-2 text-xs font-medium text-emerald-100/80">
+                                / {primaryCombo.accessDurationDays} {t.daysAccess}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCheckoutTarget({
+                                  planType: 'all_crops_combo',
+                                  comboPlanId: primaryCombo.id,
+                                  title: primaryCombo.title,
+                                  priceInr: primaryCombo.priceInr,
+                                  durationDays: primaryCombo.accessDurationDays,
+                                  benefits: primaryCombo.includedFeatures ?? [],
+                                })
+                              }
+                              className="btn-3d-gold min-h-[46px] rounded-xl px-6 py-2.5 text-sm font-extrabold text-[#071f12]"
+                            >
+                              {t.buyComboPlan}
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCheckoutTarget({
-                                planType: 'all_crops_combo',
-                                comboPlanId: primaryCombo.id,
-                                title: primaryCombo.title,
-                                priceInr: primaryCombo.priceInr,
-                                durationDays: primaryCombo.accessDurationDays,
-                                benefits: primaryCombo.includedFeatures ?? [],
-                              })
-                            }
-                            className="min-h-[46px] rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-extrabold text-[#071f12] shadow-md transition-all duration-200 hover:bg-amber-300 active:scale-[0.98]"
-                          >
-                            {t.buyComboPlan}
-                          </button>
                         </div>
                       </div>
-                    </div>
-                  </section>
+                    </section>
+                  </Card3D>
                 )}
 
                 {comboPlans.length > 1 && (
@@ -1353,7 +1505,7 @@ export function FarmerApp({
                       {testimonials.map((rev) => (
                         <blockquote
                           key={rev.id}
-                          className="rounded-2xl border border-slate-200 bg-white p-5"
+                          className="surface-3d rounded-2xl p-5"
                         >
                           <p className="text-sm leading-relaxed text-slate-700">“{rev.quote}”</p>
                           <footer className="mt-3 text-xs text-slate-500">
@@ -1396,39 +1548,41 @@ export function FarmerApp({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
                   {filteredCrops.map((crop) => (
-                    <button
-                      key={crop.id}
-                      type="button"
-                      onClick={() => openCropDetail(crop.slug)}
-                      className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-sm ring-1 ring-[#0B3B22]/10 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#0B3B22]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
-                    >
-                      <CropVisual
-                        imageUrl={crop.imageUrl}
-                        slug={crop.slug}
-                        alt={getCropLocalizedName(crop, lang)}
-                        className="h-full w-full"
-                        hideBadge
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/35 to-[#061c10]/15" />
-                      <div className="absolute right-2.5 top-2.5 rounded-lg bg-amber-400 px-2 py-0.5 shadow-md sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
-                        <span className="font-price block text-xs font-extrabold leading-none text-[#071f12] sm:text-sm">
-                          ₹{crop.subscriptionPriceInr}
-                        </span>
-                      </div>
-                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                        <h3 className="truncate font-display text-base font-extrabold leading-tight text-white sm:text-xl">
-                          {getCropLocalizedName(crop, lang)}
-                        </h3>
-                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-emerald-100/90 sm:text-xs">
-                          <span className="truncate">
-                            {crop.season} · {crop.accessDurationDays}d
+                    <Card3D key={crop.id} maxTilt={8} className="rounded-2xl sm:rounded-3xl">
+                      <button
+                        type="button"
+                        onClick={() => openCropDetail(crop.slug)}
+                        className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#0B3B22] text-left shadow-[0_10px_24px_rgba(11,59,34,0.16)] ring-1 ring-[#0B3B22]/15 transition-shadow duration-200 hover:shadow-[0_18px_36px_rgba(11,59,34,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:rounded-3xl"
+                      >
+                        <CropVisual
+                          imageUrl={crop.imageUrl}
+                          slug={crop.slug}
+                          alt={getCropLocalizedName(crop, lang)}
+                          className="h-full w-full"
+                          hideBadge
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#061c10]/95 via-[#061c10]/35 to-[#061c10]/15" />
+                        <div className="badge-3d-gold absolute right-2 top-2 rounded-lg px-1.5 py-0.5 sm:right-3 sm:top-3 sm:rounded-xl sm:px-2.5 sm:py-1">
+                          <span className="font-price block text-[11px] font-extrabold leading-none text-[#071f12] sm:text-sm">
+                            ₹{crop.subscriptionPriceInr}
                           </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5" />
                         </div>
-                      </div>
-                    </button>
+                        <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 lg:p-5">
+                          <h3 className="truncate font-display text-[13px] font-extrabold leading-tight text-white sm:text-xl">
+                            {getCropLocalizedName(crop, lang)}
+                          </h3>
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-medium text-emerald-100/90 sm:mt-1 sm:text-xs">
+                            <span className="truncate">
+                              {crop.season}
+                              <span className="hidden sm:inline"> · {crop.accessDurationDays}d</span>
+                            </span>
+                            <ChevronRight className="hidden h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 group-hover:translate-x-0.5 sm:block" />
+                          </div>
+                        </div>
+                      </button>
+                    </Card3D>
                   ))}
                 </div>
               </div>
@@ -1445,7 +1599,7 @@ export function FarmerApp({
                   <ArrowLeft className="h-4 w-4" /> {t.back}
                 </button>
 
-                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+                <div className="surface-3d overflow-hidden rounded-3xl">
                   <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
                     <div className="lg:col-span-5">
                       <CropVisual
@@ -1497,9 +1651,9 @@ export function FarmerApp({
                                 ],
                               })
                             }
-                            className="min-h-[44px] rounded-xl bg-[#0B3B22] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#061c10]"
+                            className="btn-3d-gold glow-3d-gold min-h-[46px] rounded-xl px-6 py-2.5 text-sm font-extrabold text-[#071f12]"
                           >
-                            {t.buyCropPlan}
+                            {t.buyCropPlan} · ₹{cropDetail.crop.subscriptionPriceInr}
                           </button>
                         )}
                       </div>
@@ -1509,7 +1663,7 @@ export function FarmerApp({
 
                 {/* 12-stage structured crop learning guide */}
                 {cropDetail.crop.guidanceJson && (
-                  <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <section className="surface-3d rounded-2xl p-5">
                     <h2 className="mb-4 text-lg font-bold text-slate-900">
                       Structured 12-Stage Crop Guidance
                     </h2>
@@ -1557,12 +1711,12 @@ export function FarmerApp({
                     </span>
                   </div>
                   {!cropDetail.videos || cropDetail.videos.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                    <div className="surface-3d rounded-2xl p-6 text-sm text-slate-600">
                       {t.noVideosYet}
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-7">
+                      <div className="surface-3d rounded-2xl p-4 lg:col-span-7">
                         {activeCropVideo ? (
                           activeCropVideo.unlocked ? (
                             <div className="space-y-3">
@@ -1613,7 +1767,7 @@ export function FarmerApp({
                         ) : null}
                       </div>
 
-                      <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white lg:col-span-5">
+                      <div className="divide-y divide-slate-100 surface-3d rounded-2xl lg:col-span-5">
                         {cropDetail.videos.map((vid) => (
                           <button
                             key={vid.id}
@@ -1650,7 +1804,7 @@ export function FarmerApp({
                 <section>
                   <h2 className="mb-3 text-lg font-bold text-slate-900">{t.navCourses}</h2>
                   {cropDetail.courses.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                    <div className="surface-3d rounded-2xl p-6 text-sm text-slate-600">
                       {t.noCoursesYet}
                     </div>
                   ) : (
@@ -1660,7 +1814,7 @@ export function FarmerApp({
                           key={c.id}
                           type="button"
                           onClick={() => openCourseDetail(c.id)}
-                          className="rounded-2xl border border-slate-200 bg-white p-4 text-left hover:shadow-md"
+                          className="surface-3d rounded-2xl p-4 text-left hover:shadow-md"
                         >
                           <h3 className="font-semibold text-slate-900">{c.title}</h3>
                           <p className="mt-1 line-clamp-2 text-xs text-slate-600">{c.description}</p>
@@ -1680,7 +1834,7 @@ export function FarmerApp({
               <div className="space-y-6">
                 <h1 className="text-2xl font-bold text-slate-900">{t.popularCourses}</h1>
                 {courses.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+                  <div className="surface-3d rounded-2xl p-10 text-center text-sm text-slate-600">
                     {t.noCoursesYet}
                   </div>
                 ) : (
@@ -1748,7 +1902,7 @@ export function FarmerApp({
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                   <div className="space-y-5 lg:col-span-8">
                     {activeLesson && activeLesson.unlocked ? (
-                      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                      <div className="surface-3d rounded-2xl p-4">
                         <VideoEmbed
                           videoSource={activeLesson.videoSource}
                           videoRef={activeLesson.videoRef}
@@ -1776,7 +1930,7 @@ export function FarmerApp({
                         </div>
                       </div>
                     ) : (
-                      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                      <div className="overflow-hidden surface-3d rounded-2xl">
                         <CropVisual
                           imageUrl={
                             courseDetail.course.thumbnailUrl || courseDetail.crop?.imageUrl || null
@@ -1788,7 +1942,7 @@ export function FarmerApp({
                       </div>
                     )}
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="surface-3d rounded-2xl p-5">
                       <h1 className="text-2xl font-bold text-slate-900">
                         {courseDetail.course.title}
                       </h1>
@@ -1811,7 +1965,7 @@ export function FarmerApp({
                       )}
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="surface-3d rounded-2xl p-5">
                       <h2 className="mb-3 text-base font-bold text-slate-900">{t.curriculum}</h2>
                       {courseDetail.chapters.length === 0 ? (
                         <p className="text-sm text-slate-600">No chapters published yet.</p>
@@ -1861,7 +2015,7 @@ export function FarmerApp({
                   </div>
 
                   <aside className="space-y-4 lg:col-span-4">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="surface-3d rounded-2xl p-5">
                       <p className="text-xs text-slate-500">
                         Validity: {courseDetail.course.accessDurationDays} {t.daysAccess}
                       </p>
@@ -1901,7 +2055,7 @@ export function FarmerApp({
               <div className="space-y-6">
                 <h1 className="text-2xl font-bold text-slate-900">{t.navMyLearning}</h1>
                 {!firebaseUid ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+                  <div className="surface-3d rounded-2xl p-8 text-center">
                     <p className="text-sm text-slate-600">
                       Sign in to view your purchased courses, learning progress, and PDFs.
                     </p>
@@ -1914,7 +2068,7 @@ export function FarmerApp({
                     </button>
                   </div>
                 ) : myCourses.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+                  <div className="surface-3d rounded-2xl p-8 text-center">
                     <p className="text-sm text-slate-600">
                       You do not have an active course subscription yet.
                     </p>
@@ -1937,7 +2091,7 @@ export function FarmerApp({
                           key={course.id}
                           type="button"
                           onClick={() => openCourseDetail(course.id)}
-                          className="rounded-2xl border border-slate-200 bg-white p-5 text-left hover:shadow-md"
+                          className="surface-3d rounded-2xl p-5 text-left hover:shadow-md"
                         >
                           <p className="text-xs font-semibold text-emerald-800">
                             {pct}% completed
@@ -1980,7 +2134,23 @@ export function FarmerApp({
                 inquiries={inquiries}
                 lang={lang}
                 isSignedIn={Boolean(firebaseUid)}
+                hasActiveSubscription={hasActiveSubscription}
                 onRequireSignIn={handleSignIn}
+                onBrowseCrops={() => navigateTo('crops')}
+                comboPriceInr={primaryCombo?.priceInr}
+                onBuyCombo={
+                  primaryCombo
+                    ? () =>
+                        setCheckoutTarget({
+                          planType: 'all_crops_combo',
+                          comboPlanId: primaryCombo.id,
+                          title: primaryCombo.title,
+                          priceInr: primaryCombo.priceInr,
+                          durationDays: primaryCombo.accessDurationDays,
+                          benefits: primaryCombo.includedFeatures ?? [],
+                        })
+                    : undefined
+                }
                 onRefresh={loadFarmerData}
               />
             )}
@@ -2021,11 +2191,11 @@ export function FarmerApp({
               <div className="space-y-4">
                 <h1 className="text-2xl font-bold text-slate-900">{t.notifications}</h1>
                 {!firebaseUid ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+                  <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
                     Sign in to view your notifications.
                   </div>
                 ) : notifications.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+                  <div className="surface-3d rounded-2xl p-8 text-center text-sm text-slate-600">
                     {t.noNotificationsYet}
                   </div>
                 ) : (
@@ -2066,7 +2236,7 @@ export function FarmerApp({
                 <h1 className="text-2xl font-bold text-slate-900">{t.navProfile}</h1>
 
                 {!firebaseUid ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+                  <div className="surface-3d rounded-2xl p-8 text-center">
                     <p className="text-sm text-slate-600">
                       Sign in with your phone number, email, or Google to manage your farmer profile, subscriptions, and farm diary.
                     </p>
@@ -2080,7 +2250,7 @@ export function FarmerApp({
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5">
+                    <div className="space-y-4 surface-3d rounded-2xl p-5 lg:col-span-5">
                       <div className="flex items-center justify-between">
                         <div>
                           <h2 className="text-lg font-bold text-slate-900">
@@ -2159,20 +2329,11 @@ export function FarmerApp({
                         >
                           <LogOut className="h-3.5 w-3.5" /> {t.signOut}
                         </button>
-                        {userProfile?.role === 'admin' && (
-                          <button
-                            type="button"
-                            onClick={onOpenAdmin}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" /> Admin Console
-                          </button>
-                        )}
                       </div>
                     </div>
 
                     <div className="space-y-4 lg:col-span-7">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                      <div className="surface-3d rounded-2xl p-5">
                         <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
                           <CreditCard className="h-4 w-4 text-emerald-800" /> {t.subscriptions}
                         </h2>
@@ -2268,7 +2429,7 @@ export function FarmerApp({
             )}
 
             {view === 'legal' && (
-              <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="space-y-6 surface-3d rounded-2xl p-6">
                 <button
                   type="button"
                   onClick={() => navigateTo('home')}
@@ -2327,7 +2488,7 @@ export function FarmerApp({
       </footer>
 
       {/* Mobile Bottom Navigation Bar (4 destinations: Home, My Learning, Ask Admin, Profile) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-4 border-t border-[#DCE3D6] bg-white/95 backdrop-blur-md md:hidden">
+      <nav className="nav-3d-bottom fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-4 md:hidden">
         <button
           type="button"
           onClick={() => navigateTo('home')}

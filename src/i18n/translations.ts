@@ -17,7 +17,7 @@ export const TRANSLATIONS = {
     signOut: 'बाहेर पडा',
     heroTitle: 'आधुनिक शेतीचे अचूक आणि विश्वासार्ह मार्गदर्शन',
     heroSubtitle:
-      'कापूस, सोयाबीन, तूर, हरभरा, द्राक्ष आणि डाळिंब यांसारख्या पिकांसाठी शास्त्रोक्त कोर्सेस, रोग-कीड माहिती आणि थेट तज्ज्ञ सल्ला.',
+      'कापूस, सोयाबीन, तूर आणि हरभरा यांसारख्या पिकांसाठी शास्त्रोक्त कोर्सेस, रोग-कीड माहिती आणि थेट तज्ज्ञ सल्ला.',
     exploreCrops: 'पिके व कोर्सेस पहा',
     viewCombo: 'सर्व पिके कॉम्बो पहा',
     featuredCrops: 'प्रमुख पिके',
@@ -117,7 +117,7 @@ export const TRANSLATIONS = {
     signOut: 'लॉगआउट',
     heroTitle: 'आधुनिक खेती का सटीक और भरोसेमंद मार्गदर्शन',
     heroSubtitle:
-      'कपास, सोयाबीन, अरहर, चना, अंगूर और अनार जैसी फसलों के लिए वैज्ञानिक कोर्स, रोग-कीट जानकारी और सीधा मार्गदर्शन।',
+      'कपास, सोयाबीन, अरहर और चना जैसी फसलों के लिए वैज्ञानिक कोर्स, रोग-कीट जानकारी और सीधा मार्गदर्शन।',
     exploreCrops: 'फसलें और कोर्स देखें',
     viewCombo: 'ऑल क्रॉप्स कॉम्बो देखें',
     featuredCrops: 'प्रमुख फसलें',
@@ -217,7 +217,7 @@ export const TRANSLATIONS = {
     signOut: 'Sign Out',
     heroTitle: 'Practical, Science-Backed Farming Guidance for Maharashtra',
     heroSubtitle:
-      'Structured crop courses, disease and pest library, live sessions, and direct Admin guidance for Cotton, Soybean, Tur, Chickpea, Grapes, Pomegranate, and more.',
+      'Structured crop courses, disease and pest library, live sessions, and direct Admin guidance for Cotton, Soybean, Tur, Chickpea, and more.',
     exploreCrops: 'Explore Crops & Courses',
     viewCombo: 'View All Crops Combo',
     featuredCrops: 'Featured Crops',
