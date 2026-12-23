@@ -37,7 +37,7 @@ const INITIAL_CROPS = [
       'Maharashtra’s primary fibre crop — bollworm IPM, balanced nutrition, and drip fertigation management.',
     season: 'Kharif',
     imageUrl: '/src/assets/images/crop_cotton_1797480376628.jpg',
-    subscriptionPriceInr: 149,
+    subscriptionPriceInr: 99,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -57,7 +57,7 @@ const INITIAL_CROPS = [
       'High-yield Broad Bed Furrow (BBF) sowing, Rhizobium seed treatment, and pest protection.',
     season: 'Kharif',
     imageUrl: '/src/assets/images/crop_soybean_1797480373359.jpg',
-    subscriptionPriceInr: 149,
+    subscriptionPriceInr: 99,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -77,7 +77,7 @@ const INITIAL_CROPS = [
       'Optimal spacing, pod borer IPM, wilt management, and intercropping strategies.',
     season: 'Kharif',
     imageUrl: null,
-    subscriptionPriceInr: 149,
+    subscriptionPriceInr: 99,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -97,7 +97,7 @@ const INITIAL_CROPS = [
       'Rabi pulse crop — pod borer control, soil moisture conservation, and critical irrigation timing.',
     season: 'Rabi',
     imageUrl: null,
-    subscriptionPriceInr: 149,
+    subscriptionPriceInr: 99,
     accessDurationDays: 365,
     isPublished: true,
     isFeatured: true,
@@ -152,8 +152,8 @@ export async function ensureInitialCatalog(): Promise<void> {
       });
     }
 
-    // One-time pricing update requested by admin: all subscriptions ₹149/year, All Crops Combo ₹800/year
-    const pricingKey = 'migration_pricing_149_combo_800_v1';
+    // One-time pricing update requested by admin: all subscriptions ₹99/year, All Crops Combo ₹800/year
+    const pricingKey = 'migration_pricing_99_combo_800_v1';
     const pricingMarker = await db
       .select({ key: appSettings.key })
       .from(appSettings)
@@ -162,14 +162,26 @@ export async function ensureInitialCatalog(): Promise<void> {
     if (pricingMarker.length === 0) {
       await db
         .update(crops)
-        .set({ subscriptionPriceInr: 149, accessDurationDays: 365, updatedAt: new Date() });
+        .set({ subscriptionPriceInr: 99, accessDurationDays: 365, updatedAt: new Date() });
       await db
         .update(courses)
-        .set({ priceInr: 149, accessDurationDays: 365, updatedAt: new Date() });
+        .set({ priceInr: 99, accessDurationDays: 365, updatedAt: new Date() });
       await db
         .update(comboPlans)
         .set({ priceInr: 800, accessDurationDays: 365, updatedAt: new Date() })
         .where(eq(comboPlans.includeAllCrops, true));
+      await db
+        .insert(appSettings)
+        .values({
+          key: 'launch_offer_config',
+          valueJson: {
+            enabled: true,
+            limit: 100,
+            priceInr: 99,
+            comboPriceInr: 800,
+          },
+        })
+        .onConflictDoNothing();
       await db
         .insert(appSettings)
         .values({ key: pricingKey, valueJson: { appliedAt: new Date().toISOString() } })

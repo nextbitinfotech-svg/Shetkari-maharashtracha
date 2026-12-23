@@ -165,6 +165,7 @@ export function AskAdminView({
   onRequireSignIn,
   onBrowseCrops,
   onBuyCombo,
+  offerPriceInr,
   comboPriceInr,
   onRefresh,
 }: {
@@ -176,9 +177,11 @@ export function AskAdminView({
   onRequireSignIn: () => void;
   onBrowseCrops: () => void;
   onBuyCombo?: () => void;
+  offerPriceInr?: number;
   comboPriceInr?: number;
   onRefresh: () => Promise<void>;
 }) {
+  const effectiveOfferPrice = offerPriceInr ?? 99;
   const t = getT(lang);
   const [cropId, setCropId] = useState<string>('');
   const [subject, setSubject] = useState('');
@@ -205,10 +208,10 @@ export function AskAdminView({
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-emerald-100/90">
             {lang === 'en'
-              ? 'Direct expert consultation is exclusively available to active subscribers. Unlock any crop plan for ₹149/year or get the All Crops Combo.'
+              ? `Direct expert consultation is exclusively available to active subscribers. Unlock any crop plan for ₹${effectiveOfferPrice}/year or get the All Crops Combo.`
               : lang === 'hi'
-                ? 'विशेषज्ञों से सीधी सलाह केवल सक्रिय सब्सक्रिप्शन वाले किसानों के लिए है। ₹149/वर्ष में कोई भी फसल अनलॉक करें या ऑल क्रॉप्स कॉम्बो लें।'
-                : 'तज्ज्ञांशी थेट चर्चा फक्त सबस्क्राईब केलेल्या शेतकऱ्यांसाठी खुली आहे. कोणतेही एक पीक फक्त ₹१४९ मध्ये अनलॉक करा किंवा सर्व पिकांचा कॉम्बो घ्या.'}
+                ? `विशेषज्ञों से सीधी सलाह केवल सक्रिय सब्सक्रिप्शन वाले किसानों के लिए है। ₹${effectiveOfferPrice}/वर्ष में कोई भी फसल अनलॉक करें या ऑल क्रॉप्स कॉम्बो लें।`
+                : `तज्ज्ञांशी थेट चर्चा फक्त सबस्क्राईब केलेल्या शेतकऱ्यांसाठी खुली आहे. कोणतेही एक पीक फक्त ₹${effectiveOfferPrice} मध्ये अनलॉक करा किंवा सर्व पिकांचा कॉम्बो घ्या.`}
           </p>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -217,7 +220,11 @@ export function AskAdminView({
               onClick={onBrowseCrops}
               className="btn-3d-gold glow-3d-gold min-h-[48px] rounded-xl px-6 py-3 text-sm font-extrabold text-[#071f12]"
             >
-              {lang === 'en' ? 'Choose Crop · ₹149' : lang === 'hi' ? 'फसल चुनें · ₹149' : 'पीक निवडा · ₹१४९'}
+              {lang === 'en'
+                ? `Choose Crop · ₹${effectiveOfferPrice}`
+                : lang === 'hi'
+                  ? `फसल चुनें · ₹${effectiveOfferPrice}`
+                  : `पीक निवडा · ₹${effectiveOfferPrice}`}
             </button>
             {onBuyCombo && (
               <button

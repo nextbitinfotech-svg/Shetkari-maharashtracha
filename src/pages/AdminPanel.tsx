@@ -170,7 +170,7 @@ export function AdminPanel({
   const [cropEn, setCropEn] = useState('');
   const [cropDescMr, setCropDescMr] = useState('');
   const [cropSeason, setCropSeason] = useState('Kharif');
-  const [cropPrice, setCropPrice] = useState('149');
+  const [cropPrice, setCropPrice] = useState('99');
   const [cropDays, setCropDays] = useState('365');
   const [cropSortOrder, setCropSortOrder] = useState('');
   const [cropPublished, setCropPublished] = useState(true);
@@ -186,7 +186,7 @@ export function AdminPanel({
   const [courseCropId, setCourseCropId] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [courseDesc, setCourseDesc] = useState('');
-  const [coursePrice, setCoursePrice] = useState('149');
+  const [coursePrice, setCoursePrice] = useState('99');
   const [courseDays, setCourseDays] = useState('365');
   const [coursePublished, setCoursePublished] = useState(true);
 
@@ -229,7 +229,7 @@ export function AdminPanel({
   const [editingComboId, setEditingComboId] = useState<number | null>(null);
   const [comboTitle, setComboTitle] = useState('');
   const [comboDesc, setComboDesc] = useState('');
-  const [comboPrice, setComboPrice] = useState('999');
+  const [comboPrice, setComboPrice] = useState('800');
   const [comboDays, setComboDays] = useState('365');
   const [comboFeaturesText, setComboFeaturesText] = useState('');
   const [comboIncludeAllCrops, setComboIncludeAllCrops] = useState(true);
@@ -253,6 +253,16 @@ export function AdminPanel({
   const [editSubComboId, setEditSubComboId] = useState('');
   const [editSubStatus, setEditSubStatus] = useState<'active' | 'expired' | 'cancelled'>('active');
   const [editSubExpiresAt, setEditSubExpiresAt] = useState('');
+
+  // Launch Offer Control State (ON/OFF, editable limit, offer price & combo price)
+  const [offerEnabled, setOfferEnabled] = useState(true);
+  const [offerLimit, setOfferLimit] = useState('100');
+  const [offerPriceInr, setOfferPriceInr] = useState('99');
+  const [offerComboPriceInr, setOfferComboPriceInr] = useState('800');
+  const [offerClaimed, setOfferClaimed] = useState(0);
+  const [offerSyncCatalog, setOfferSyncCatalog] = useState(true);
+  const [offerSaving, setOfferSaving] = useState(false);
+  const [offerMsg, setOfferMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const fetchAuthStatus = useCallback(async () => {
     try {
@@ -300,6 +310,7 @@ export function AdminPanel({
         offR,
         setR,
         logR,
+        launchR,
       ] = await Promise.all([
         authFetch('/api/admin/dashboard'),
         authFetch('/api/admin/farmers'),
@@ -314,6 +325,7 @@ export function AdminPanel({
         authFetch('/api/admin/offers'),
         authFetch('/api/admin/settings'),
         authFetch('/api/admin/audit-logs'),
+        authFetch('/api/admin/launch-offer'),
       ]);
 
       if (dashR.ok) setDashboard(await dashR.json());
@@ -364,6 +376,16 @@ export function AdminPanel({
       }
       if (setR.ok) setSettings((await setR.json()).settings ?? {});
       if (logR.ok) setAuditLogs((await logR.json()).logs ?? []);
+      if (launchR.ok) {
+        const d = await launchR.json();
+        if (d.config) {
+          setOfferEnabled(d.config.enabled !== false);
+          setOfferLimit(String(d.config.limit ?? 100));
+          setOfferPriceInr(String(d.config.priceInr ?? 99));
+          setOfferComboPriceInr(String(d.config.comboPriceInr ?? 800));
+        }
+        setOfferClaimed(Number(d.claimed ?? 0));
+      }
     } finally {
       setLoading(false);
     }
@@ -468,7 +490,7 @@ export function AdminPanel({
     setCropEn('');
     setCropDescMr('');
     setCropSeason('Kharif');
-    setCropPrice('149');
+    setCropPrice('99');
     setCropDays('365');
     setCropSortOrder('');
     setCropPublished(true);
@@ -599,9 +621,49 @@ export function AdminPanel({
     setEditingCourseId(null);
     setCourseTitle('');
     setCourseDesc('');
-    setCoursePrice('149');
+    setCoursePrice('99');
     setCourseDays('365');
     setCoursePublished(true);
+  }
+
+  async function handleSaveLaunchOffer(overrideEnabled?: boolean) {
+    setOfferSaving(true);
+    setOfferMsg(null);
+    const nextEnabled = typeof overrideEnabled === 'boolean' ? overrideEnabled : offerEnabled;
+    try {
+      const resp = await authFetch('/api/admin/launch-offer', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: nextEnabled,
+          limit: Number(offerLimit),
+          priceInr: Number(offerPriceInr),
+          comboPriceInr: Number(offerComboPriceInr),
+          syncCatalogPrices: offerSyncCatalog,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setOfferMsg({ type: 'err', text: data.error || 'Failed to save offer settings.' });
+        return;
+      }
+      setOfferEnabled(data.config.enabled);
+      setOfferLimit(String(data.config.limit));
+      setOfferPriceInr(String(data.config.priceInr));
+      setOfferComboPriceInr(String(data.config.comboPriceInr));
+      setOfferClaimed(Number(data.claimed ?? 0));
+      setOfferMsg({
+        type: 'ok',
+        text: data.config.enabled
+          ? `ऑफर सुरू आहे · ₹${data.config.priceInr} (कॉम्बो ₹${data.config.comboPriceInr}) · मर्यादा ${data.config.limit}`
+          : 'ऑफर बंद केली आहे (शेतकरी ॲपवरून लपवली आहे).',
+      });
+      await loadAllAdminData();
+    } catch {
+      setOfferMsg({ type: 'err', text: 'Network error while saving offer settings.' });
+    } finally {
+      setOfferSaving(false);
+    }
   }
 
   function startEditCourse(c: Course) {
@@ -1146,6 +1208,128 @@ export function AdminPanel({
               {/* 1. Dashboard (strictly real DB values) */}
               {tab === 'dashboard' && dashboard && (
                 <div className="space-y-6">
+                  {/* Launch Offer Live Control Card (ON/OFF, Limit, Offer & Combo Price) */}
+                  <div className="surface-3d-dark rounded-2xl p-5 text-white shadow-lg">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-xl icon-3d-gold text-[#071f12]">
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                          <h2 className="text-base font-extrabold tracking-tight text-white">
+                            Launch Offer Control · ₹{offerPriceInr || 99}
+                          </h2>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              offerEnabled
+                                ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/40'
+                                : 'bg-rose-400/20 text-rose-200 ring-1 ring-rose-300/40'
+                            }`}
+                          >
+                            {offerEnabled ? 'ऑफर सुरू (ON)' : 'ऑफर बंद (OFF)'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-emerald-100/85">
+                          Claimed:{' '}
+                          <span className="font-mono-num font-bold text-amber-300">
+                            {offerClaimed} / {Math.max(1, Number(offerLimit) || 100)}
+                          </span>{' '}
+                          · Remaining:{' '}
+                          <span className="font-mono-num font-bold text-white">
+                            {Math.max(0, (Math.max(1, Number(offerLimit) || 100)) - offerClaimed)}
+                          </span>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={offerSaving}
+                        onClick={() => handleSaveLaunchOffer(!offerEnabled)}
+                        className={`min-h-[42px] shrink-0 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors disabled:opacity-60 ${
+                          offerEnabled
+                            ? 'border border-rose-300/50 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30'
+                            : 'btn-3d-gold text-[#071f12]'
+                        }`}
+                      >
+                        {offerEnabled ? 'ऑफर बंद करा (Turn OFF)' : 'ऑफर सुरू करा (Turn ON)'}
+                      </button>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-emerald-100/90">
+                          शेतकरी मर्यादा (Offer Limit)
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100000}
+                          value={offerLimit}
+                          onChange={(e) => setOfferLimit(e.target.value)}
+                          className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 font-mono-num text-sm font-bold text-white placeholder-emerald-200/50 focus:border-amber-300 focus:outline-none"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-emerald-100/90">
+                          पीक / कोर्स किंमत (₹)
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100000}
+                          value={offerPriceInr}
+                          onChange={(e) => setOfferPriceInr(e.target.value)}
+                          className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 font-mono-num text-sm font-bold text-amber-300 placeholder-emerald-200/50 focus:border-amber-300 focus:outline-none"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-emerald-100/90">
+                          कॉम्बो किंमत (₹)
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100000}
+                          value={offerComboPriceInr}
+                          onChange={(e) => setOfferComboPriceInr(e.target.value)}
+                          className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 font-mono-num text-sm font-bold text-white placeholder-emerald-200/50 focus:border-amber-300 focus:outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-emerald-100">
+                        <input
+                          type="checkbox"
+                          checked={offerSyncCatalog}
+                          onChange={(e) => setOfferSyncCatalog(e.target.checked)}
+                          className="h-4 w-4 rounded accent-amber-400"
+                        />
+                        <span>सर्व पिके व कोर्सेसची किंमत अपडेट करा (Sync all crops & courses)</span>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={offerSaving}
+                        onClick={() => handleSaveLaunchOffer()}
+                        className="btn-3d-gold min-h-[42px] shrink-0 rounded-xl px-5 py-2 text-xs font-extrabold text-[#071f12] disabled:opacity-60"
+                      >
+                        {offerSaving ? 'सेव्ह होत आहे...' : 'Save Offer Settings'}
+                      </button>
+                    </div>
+
+                    {offerMsg && (
+                      <p
+                        className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${
+                          offerMsg.type === 'ok'
+                            ? 'bg-emerald-400/20 text-emerald-100'
+                            : 'bg-rose-500/25 text-rose-100'
+                        }`}
+                      >
+                        {offerMsg.text}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
                     {[
                       { label: 'Total Farmers', val: dashboard.kpis.totalRegisteredFarmers },

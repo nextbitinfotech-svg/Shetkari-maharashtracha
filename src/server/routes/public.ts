@@ -166,6 +166,14 @@ publicRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
       .from(subscriptions);
     const claimedSubscribers = Number(subCountRow?.cnt ?? 0);
 
+    const rawOffer = settingsMap['launch_offer_config'] as
+      | { enabled?: boolean; limit?: number; priceInr?: number; comboPriceInr?: number }
+      | undefined;
+    const offerEnabled = rawOffer?.enabled !== false;
+    const offerLimit = Math.max(1, Number(rawOffer?.limit ?? 100) || 100);
+    const offerPriceInr = Math.max(1, Number(rawOffer?.priceInr ?? 99) || 99);
+    const offerComboPriceInr = Math.max(1, Number(rawOffer?.comboPriceInr ?? 800) || 800);
+
     res.json({
       crops: publishedCrops,
       courses: publishedCourses,
@@ -175,11 +183,12 @@ publicRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
       testimonials: publishedTestimonials,
       recentVideos: visibleVideos,
       launchOffer: {
-        limit: 100,
+        enabled: offerEnabled,
+        limit: offerLimit,
         claimed: claimedSubscribers,
-        remaining: Math.max(0, 100 - claimedSubscribers),
-        priceInr: 149,
-        comboPriceInr: 800,
+        remaining: Math.max(0, offerLimit - claimedSubscribers),
+        priceInr: offerPriceInr,
+        comboPriceInr: offerComboPriceInr,
       },
       settings: settingsMap,
       paymentConfig: publicPaymentConfig,

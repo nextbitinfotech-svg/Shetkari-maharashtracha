@@ -1883,6 +1883,104 @@ adminRouter.post('/upload-payment-qr', publicImageUpload.single('image'), async 
   res.status(201).json({ url });
 });
 
+adminRouter.get('/launch-offer', async (_req, res) => {
+  try {
+    const rows = await db
+      .select()
+      .from(appSettings)
+      .where(eq(appSettings.key, 'launch_offer_config'))
+      .limit(1);
+    const raw = (rows[0]?.valueJson ?? {}) as {
+      enabled?: boolean;
+      limit?: number;
+      priceInr?: number;
+      comboPriceInr?: number;
+    };
+    const [subCountRow] = await db
+      .select({ cnt: sql<number>`count(distinct ${subscriptions.userId})` })
+      .from(subscriptions);
+    const claimed = Number(subCountRow?.cnt ?? 0);
+    const config = {
+      enabled: raw.enabled !== false,
+      limit: Math.max(1, Number(raw.limit ?? 100) || 100),
+      priceInr: Math.max(1, Number(raw.priceInr ?? 99) || 99),
+      comboPriceInr: Math.max(1, Number(raw.comboPriceInr ?? 800) || 800),
+    };
+    res.json({
+      config,
+      claimed,
+      remaining: Math.max(0, config.limit - claimed),
+    });
+  } catch (error) {
+    console.error('Load launch offer failed:', error);
+    res.status(500).json({ error: 'Failed to load launch offer settings.' });
+  }
+});
+
+adminRouter.put('/launch-offer', async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      enabled: z.boolean(),
+      limit: z.coerce.number().int().min(1).max(100000),
+      priceInr: z.coerce.number().int().min(1).max(100000),
+      comboPriceInr: z.coerce.number().int().min(1).max(100000),
+      syncCatalogPrices: z.boolean().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid offer settings.' });
+      return;
+    }
+
+    const config = {
+      enabled: parsed.data.enabled,
+      limit: parsed.data.limit,
+      priceInr: parsed.data.priceInr,
+      comboPriceInr: parsed.data.comboPriceInr,
+    };
+
+    await db
+      .insert(appSettings)
+      .values({ key: 'launch_offer_config', valueJson: config })
+      .onConflictDoUpdate({
+        target: appSettings.key,
+        set: { valueJson: config, updatedAt: new Date() },
+      });
+
+    if (parsed.data.syncCatalogPrices) {
+      await db
+        .update(crops)
+        .set({ subscriptionPriceInr: config.priceInr, updatedAt: new Date() });
+      await db
+        .update(courses)
+        .set({ priceInr: config.priceInr, updatedAt: new Date() });
+      await db
+        .update(comboPlans)
+        .set({ priceInr: config.comboPriceInr, updatedAt: new Date() })
+        .where(eq(comboPlans.includeAllCrops, true));
+    }
+
+    const [subCountRow] = await db
+      .select({ cnt: sql<number>`count(distinct ${subscriptions.userId})` })
+      .from(subscriptions);
+    const claimed = Number(subCountRow?.cnt ?? 0);
+
+    await logAdminAction(req.dbUser!.id, 'UPDATE_LAUNCH_OFFER', 'settings', 'launch_offer_config', {
+      ...config,
+      syncCatalogPrices: Boolean(parsed.data.syncCatalogPrices),
+    });
+
+    res.json({
+      config,
+      claimed,
+      remaining: Math.max(0, config.limit - claimed),
+    });
+  } catch (error) {
+    console.error('Update launch offer failed:', error);
+    res.status(500).json({ error: 'Failed to save launch offer settings.' });
+  }
+});
+
 adminRouter.get('/settings', async (_req, res) => {
   const rows = await db.select().from(appSettings);
   const map: Record<string, unknown> = {};

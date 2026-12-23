@@ -186,6 +186,7 @@ export function FarmerApp({
   >([]);
   const [homeVideoCropFilter, setHomeVideoCropFilter] = useState<number | 'all'>('all');
   const [launchOffer, setLaunchOffer] = useState<{
+    enabled: boolean;
     limit: number;
     claimed: number;
     remaining: number;
@@ -953,7 +954,13 @@ export function FarmerApp({
                               {tile.label}
                             </span>
                             <span className="font-mono-num text-[10px] font-semibold leading-none text-slate-500">
-                              {isLockedTile ? '₹149+' : tile.count}
+                              {isLockedTile
+                                ? launchOffer?.enabled
+                                  ? `₹${launchOffer.priceInr}+`
+                                  : lang === 'en'
+                                    ? 'Locked'
+                                    : 'लॉक'
+                                : tile.count}
                             </span>
                           </button>
                         </Card3D>
@@ -1004,8 +1011,8 @@ export function FarmerApp({
                   </section>
                 )}
 
-                {/* Real DB-backed First-100 Farmers Launch Offer Banner with TWO Clear Options */}
-                {launchOffer && launchOffer.remaining > 0 && (
+                {/* Real DB-backed Launch Offer Banner with ON/OFF toggle and TWO Clear Options */}
+                {launchOffer && launchOffer.enabled && launchOffer.remaining > 0 && (
                   <Card3D maxTilt={4} className="rounded-2xl sm:rounded-3xl">
                     <section className="surface-3d-dark shimmer-3d rounded-2xl p-4 text-white sm:rounded-3xl sm:p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
@@ -2137,6 +2144,7 @@ export function FarmerApp({
                 hasActiveSubscription={hasActiveSubscription}
                 onRequireSignIn={handleSignIn}
                 onBrowseCrops={() => navigateTo('crops')}
+                offerPriceInr={launchOffer?.priceInr ?? crops[0]?.subscriptionPriceInr ?? 99}
                 comboPriceInr={primaryCombo?.priceInr}
                 onBuyCombo={
                   primaryCombo
